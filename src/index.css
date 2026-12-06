@@ -42,6 +42,7 @@
     max-width: 500px;
     /* game kabhi 500px se chauda nahi hoga */
     height: 100vh;
+    height: 100dvh; /* mobile browser ki address bar ke saath bhi sahi height */
     margin: 0 auto;
     /* bade screen par center me */
     border: none;

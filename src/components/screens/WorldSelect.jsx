@@ -57,7 +57,7 @@ export function WorldSelect({ selectedWorld, onSelect, onBack, totalCoins }) {
         const result = persistence.spendCoins(world.price);
         if (result.success) {
           persistence.unlockWorld(worldId);
-          audioManager.playButtonClick();
+          audioManager.playPurchase();
           onSelect?.(worldId);
         } else {
           audioManager.playButtonClick();

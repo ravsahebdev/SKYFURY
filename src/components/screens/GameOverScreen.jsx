@@ -96,7 +96,7 @@ export function GameOverScreen({
         @keyframes go-drop { 0%{transform:translateY(-40px) scale(.9);opacity:0} 70%{transform:translateY(6px) scale(1.03);opacity:1} 100%{transform:translateY(0) scale(1)} }
         @keyframes go-rise { 0%{transform:translateY(24px);opacity:0} 100%{transform:translateY(0);opacity:1} }
         @keyframes go-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
-        @keyframes go-shine { 0%{transform:translateX(-120%) skewX(-20deg)} 100%{transform:translateX(320%) skewX(-20deg)} }
+        @keyframes go-shine { 0%{transform:translate3d(-100%,0,0)} 35%,100%{transform:translate3d(100%,0,0)} }
         @keyframes go-glow { 0%,100%{opacity:.55} 50%{opacity:1} }
         .go-best-title { background: linear-gradient(180deg,#fff7c2 0%,#fde047 45%,#f59e0b 100%); -webkit-background-clip:text; background-clip:text; color:transparent; filter: drop-shadow(0 3px 0 #92400e); }
         .go-hero { animation: go-pop .6s cubic-bezier(.2,1.3,.4,1) both, go-float 3s ease-in-out .7s infinite; }
@@ -106,9 +106,10 @@ export function GameOverScreen({
         .go-star-on { color:#fde047; text-shadow:0 0 18px rgba(250,204,21,.9), 0 3px 0 #b45309; }
         .go-star-off { color:#374151; text-shadow:0 3px 0 #111827; }
         .go-glow { animation: go-glow 2s ease-in-out infinite; }
-        .go-btn { position:relative; overflow:hidden; transition: transform .08s, box-shadow .08s; }
+        .go-btn { position:relative; overflow:hidden; isolation:isolate; transition: transform .08s, box-shadow .08s; }
         .go-btn:active { transform: translateY(5px); box-shadow: 0 0 0 #000 !important; }
-        .go-btn::after { content:''; position:absolute; top:0; left:0; width:30%; height:100%; background:rgba(255,255,255,.35); animation: go-shine 2.8s ease-in-out 1s infinite; pointer-events:none; }
+        /* Shine: left se right, smooth, har 3 second me ek baar */
+        .go-btn::after { content:''; position:absolute; inset:0; background:linear-gradient(105deg, transparent 38%, rgba(255,255,255,.45) 50%, transparent 62%); transform:translate3d(-100%,0,0); animation: go-shine 3s cubic-bezier(.4,0,.2,1) infinite; will-change: transform; pointer-events:none; }
       `}</style>
 
       <CoinPill coins={totalCoins} />

@@ -34,7 +34,7 @@ export function MainMenu({
 
   // Sab tiles ka same premium look
   const tile =
-    "mm-tile group flex flex-col items-center justify-center gap-1 rounded-2xl border border-white/20 bg-gradient-to-b from-slate-700/90 to-slate-900/95 px-2 py-3 shadow-[0_5px_0_rgba(2,6,23,0.7),0_12px_20px_rgba(0,0,0,0.3)] backdrop-blur-md";
+    "mm-tile group flex flex-col items-center justify-center gap-1 rounded-2xl border border-white/20 bg-gradient-to-b from-slate-700/90 to-slate-900/95 px-2 py-[clamp(0.5rem,1.6dvh,0.75rem)] shadow-[0_5px_0_rgba(2,6,23,0.7),0_12px_20px_rgba(0,0,0,0.3)] backdrop-blur-md";
 
   const roundBtn =
     "mm-tile flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-slate-900/60 text-lg shadow-[0_3px_0_rgba(2,6,23,0.6)] backdrop-blur-md";
@@ -44,13 +44,15 @@ export function MainMenu({
       <style>{`
         @keyframes mm-rise { 0%{transform:translateY(22px);opacity:0} 100%{transform:translateY(0);opacity:1} }
         @keyframes mm-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-7px)} }
-        @keyframes mm-glow { 0%,100%{box-shadow:0 6px 0 #7c2d12,0 0 22px rgba(251,146,60,.45)} 50%{box-shadow:0 6px 0 #7c2d12,0 0 38px rgba(251,191,36,.9)} }
-        @keyframes mm-shine { 0%{transform:translateX(-130%) skewX(-20deg)} 60%,100%{transform:translateX(420%) skewX(-20deg)} }
+        @keyframes mm-glow { 0%,100%{opacity:.35} 50%{opacity:.8} }
+        @keyframes mm-shine { 0%{transform:translate3d(-100%,0,0)} 35%,100%{transform:translate3d(100%,0,0)} }
         .mm-rise { animation: mm-rise .5s ease-out both; }
         .mm-float { animation: mm-float 3.2s ease-in-out infinite; }
-        .mm-play { position:relative; overflow:hidden; animation: mm-glow 2.2s ease-in-out infinite; transition: transform .08s; }
-        .mm-play:active { transform: translateY(5px); animation:none; box-shadow:0 1px 0 #7c2d12; }
-        .mm-play::after { content:''; position:absolute; top:0; left:0; width:22%; height:100%; background:rgba(255,255,255,.45); animation: mm-shine 3s ease-in-out 1s infinite; pointer-events:none; }
+        .mm-glow { animation: mm-glow 2.4s ease-in-out infinite; will-change: opacity; }
+        .mm-play { position:relative; overflow:hidden; isolation:isolate; box-shadow:0 6px 0 #7c2d12; transition: transform .08s, box-shadow .08s; }
+        .mm-play:active { transform: translateY(5px); box-shadow:0 1px 0 #7c2d12; }
+        /* Shine: poori button par left se right, smooth, har 3 second me ek baar */
+        .mm-play::after { content:''; position:absolute; inset:0; background:linear-gradient(105deg, transparent 38%, rgba(255,255,255,.55) 50%, transparent 62%); transform:translate3d(-100%,0,0); animation: mm-shine 3s cubic-bezier(.4,0,.2,1) infinite; will-change: transform; pointer-events:none; }
         .mm-tile { transition: transform .08s, box-shadow .08s; }
         .mm-tile:active { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
         .mm-title { background: linear-gradient(180deg,#ffffff 0%,#fff3b0 40%,#fbbf24 100%); -webkit-background-clip:text; background-clip:text; color:transparent; filter: drop-shadow(0 3px 0 #b45309) drop-shadow(0 8px 14px rgba(0,0,0,.35)); }
@@ -83,10 +85,10 @@ export function MainMenu({
           <img
             src="/icons/skyfury-icon-192.png"
             alt="SKYFURY"
-            className="mm-float mx-auto h-24 w-24 rounded-3xl border-2 border-white/40 object-cover shadow-[0_10px_24px_rgba(0,0,0,0.35)]"
+            className="mm-float mx-auto h-[clamp(64px,11dvh,96px)] w-[clamp(64px,11dvh,96px)] rounded-3xl border-2 border-white/40 object-cover shadow-[0_10px_24px_rgba(0,0,0,0.35)]"
             draggable="false"
           />
-          <h1 className="mm-title mt-3 text-6xl font-black tracking-wider">
+          <h1 className="mm-title mt-[clamp(0.25rem,1.2dvh,0.75rem)] text-[clamp(2.75rem,8.5dvh,3.75rem)] leading-tight font-black tracking-wider">
             SKYFURY
           </h1>
           <p className="mt-1 text-[11px] font-extrabold uppercase tracking-[0.3em] text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]">
@@ -96,7 +98,7 @@ export function MainMenu({
 
         {/* BEST SCORE */}
         <div
-          className="mm-rise mx-auto mt-5 inline-flex items-center gap-3 rounded-full border border-amber-300/50 bg-slate-900/55 py-2 pl-3 pr-5 shadow-[0_4px_0_rgba(2,6,23,0.5)] backdrop-blur-md"
+          className="mm-rise mx-auto mt-[clamp(0.5rem,2.2dvh,1.25rem)] inline-flex items-center gap-3 rounded-full border border-amber-300/50 bg-slate-900/55 py-1.5 pl-3 pr-5 shadow-[0_4px_0_rgba(2,6,23,0.5)] backdrop-blur-md"
           style={{ animationDelay: "100ms" }}
         >
           <span className="text-2xl leading-none">🏆</span>
@@ -111,11 +113,19 @@ export function MainMenu({
         </div>
 
         {/* PLAY */}
-        <div className="mm-rise mt-6" style={{ animationDelay: "180ms" }}>
+        <div
+          className="mm-rise relative mt-[clamp(0.75rem,2.6dvh,1.5rem)]"
+          style={{ animationDelay: "180ms" }}
+        >
+          {/* glow alag layer me: sirf opacity animate hoti hai, isliye smooth */}
+          <span
+            aria-hidden="true"
+            className="mm-glow absolute -inset-1 rounded-3xl bg-amber-400/70 blur-xl"
+          />
           <button
             type="button"
             onClick={handlePlay}
-            className="mm-play w-full rounded-2xl border-2 border-amber-100/70 bg-gradient-to-b from-yellow-300 via-amber-400 to-orange-500 py-4 text-2xl font-black uppercase tracking-widest text-amber-950"
+            className="mm-play relative w-full rounded-2xl border-2 border-amber-100/70 bg-gradient-to-b from-yellow-300 via-amber-400 to-orange-500 py-[clamp(0.75rem,2.2dvh,1rem)] text-xl font-black uppercase tracking-widest text-amber-950"
             style={{ textShadow: "0 1px 0 rgba(255,255,255,.5)" }}
           >
             ▶ Start Flight
@@ -124,11 +134,11 @@ export function MainMenu({
 
         {/* TILES */}
         <div
-          className="mm-rise mt-6 grid grid-cols-3 gap-3"
+          className="mm-rise mt-[clamp(0.75rem,2.6dvh,1.5rem)] grid grid-cols-3 gap-3"
           style={{ animationDelay: "260ms" }}
         >
           <button type="button" onClick={handleBirdSelect} className={tile}>
-            <span className="flex h-11 items-center justify-center">
+            <span className="flex h-[clamp(2rem,5dvh,2.75rem)] items-center justify-center">
               <img
                 src={birdImgSrc}
                 alt={birdConfig?.name || "Bird"}
@@ -145,7 +155,7 @@ export function MainMenu({
           </button>
 
           <button type="button" onClick={handleWorldSelect} className={tile}>
-            <span className="flex h-11 items-center justify-center text-3xl">
+            <span className="flex h-[clamp(2rem,5dvh,2.75rem)] items-center justify-center text-3xl">
               {worldIcon}
             </span>
             <span className="max-w-full truncate text-xs font-extrabold text-white">
@@ -157,7 +167,7 @@ export function MainMenu({
           </button>
 
           <button type="button" onClick={handleSettings} className={tile}>
-            <span className="flex h-11 items-center justify-center text-3xl">
+            <span className="flex h-[clamp(2rem,5dvh,2.75rem)] items-center justify-center text-3xl">
               ⚙️
             </span>
             <span className="text-xs font-extrabold text-white">Settings</span>
@@ -169,7 +179,7 @@ export function MainMenu({
 
         {/* FOOTER */}
         <p
-          className="mm-rise mt-7 text-xs font-semibold text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]"
+          className="mm-rise mt-[clamp(0.75rem,2.6dvh,1.75rem)] text-xs font-semibold text-white/90 [@media(max-height:560px)]:hidden drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]"
           style={{ animationDelay: "340ms" }}
         >
           Tap, click or press Space to flap

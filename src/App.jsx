@@ -104,15 +104,11 @@ export default function App() {
     };
   }, []);
 
+  // Audio sirf ek baar init hota hai. Toggle / volume badalne par audioManager
+  // khud handle karta hai. (Pehle ye effect har change par chal kar music dobara bajata tha.)
   useEffect(() => {
-    const initAudio = async () => {
-      await audioManager.init();
-      audioManager.setSoundEnabled(soundEnabled);
-      audioManager.setMusicEnabled(musicEnabled);
-      audioManager.setMasterVolume(masterVolume);
-    };
-    initAudio();
-  }, [soundEnabled, musicEnabled, masterVolume]);
+    audioManager.init();
+  }, []);
 
   const navigateTo = useCallback((screen) => {
     if (screen !== SCREENS.SPLASH && screen !== SCREENS.PAUSE && screen !== SCREENS.GAME_OVER) {
@@ -193,6 +189,10 @@ export default function App() {
     setSelectedWorld(GAME_CONFIG.storage.defaultSelectedWorld);
     setTotalCoins(0);
     setBestScore(0);
+    setSoundEnabled(persistence.getSoundEnabled());
+    setMusicEnabled(persistence.getMusicEnabled());
+    setMasterVolume(persistence.getMasterVolume());
+    audioManager.syncFromPersistence();
     navigateTo(SCREENS.MENU);
   }, [navigateTo]);
 
@@ -295,7 +295,7 @@ export default function App() {
   };
 
   return (
-    <div className="w-full h-screen relative">
+    <div className="w-full h-dvh relative">
       {renderScreen()}
     </div>
   );

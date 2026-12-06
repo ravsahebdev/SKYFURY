@@ -73,7 +73,7 @@ export function GameplayScreen({
   const best = Math.max(bestScore || 0, score);
 
   return (
-    <div className="relative w-full h-screen touch-none select-none">
+    <div className="relative w-full h-dvh touch-none select-none">
       <style>{`
         @keyframes gp-pop { 0%{transform:scale(1)} 40%{transform:scale(1.25)} 100%{transform:scale(1)} }
         @keyframes gp-coin { 0%{transform:scale(1)} 40%{transform:scale(1.18)} 100%{transform:scale(1)} }

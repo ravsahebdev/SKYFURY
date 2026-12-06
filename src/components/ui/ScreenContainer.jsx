@@ -37,13 +37,13 @@ export const ScreenContainer = forwardRef(({
     <div
       ref={ref}
       className={`
-        min-h-screen w-full flex flex-col
+        min-h-dvh w-full flex flex-col
         ${showBackground ? backgrounds[backgroundVariant] : ''}
         ${className}
       `}
       {...props}
     >
-      <div className="flex-1 flex flex-col items-center justify-center px-4 py-8 safe-area-inset">
+      <div className="flex-1 flex flex-col items-center justify-center px-4 py-4 safe-area-inset">
         {children}
       </div>
     </div>

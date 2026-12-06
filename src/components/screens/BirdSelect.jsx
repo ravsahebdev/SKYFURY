@@ -45,7 +45,7 @@ export function BirdSelect({ selectedBird, onSelect, onBack, totalCoins }) {
         const result = persistence.spendCoins(bird.price);
         if (result.success) {
           persistence.unlockBird(birdId);
-          audioManager.playButtonClick();
+          audioManager.playPurchase();
           onSelect?.(birdId);
         } else {
           audioManager.playButtonClick();

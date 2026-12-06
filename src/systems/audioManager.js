@@ -16,20 +16,38 @@ class AudioManager {
     this.coinCollectCooldown = 0;
     this.coinCollectDebounce = GAME_CONFIG.coin.soundCooldown;
     this.initialized = false;
+    this.initPromise = null;
     this.userInteracted = false;
+    // Music tabhi bajta hai jab game chal raha ho (musicWanted) aur pause na ho (musicPaused)
+    this.musicWanted = false;
+    this.musicPaused = false;
+    this.musicKey = 'background';
   }
 
-  async init() {
-    if (this.initialized) return;
-    
-    this._setupUserInteractionListener();
-    
+  init() {
+    // Ek hi baar chalega (StrictMode me do baar call hone par bhi)
+    if (!this.initPromise) {
+      this.initPromise = (async () => {
+        this._setupUserInteractionListener();
+        this.syncFromPersistence();
+        await this._loadSounds();
+        this.initialized = true;
+        this._syncMusic();
+      })();
+    }
+    return this.initPromise;
+  }
+
+  // Storage se settings dobara padho (jaise Reset Progress ke baad)
+  syncFromPersistence() {
     this.soundEnabled = persistence.getSoundEnabled();
     this.musicEnabled = persistence.getMusicEnabled();
     this.masterVolume = persistence.getMasterVolume();
-    
-    await this._loadSounds();
-    this.initialized = true;
+    if (this.masterGainNode) {
+      this.masterGainNode.gain.value = this.soundEnabled ? this.masterVolume : 0;
+    }
+    this._applyMusicVolume();
+    this._syncMusic();
   }
 
   _setupUserInteractionListener() {
@@ -87,7 +105,7 @@ class AudioManager {
 
   async _loadSounds() {
     const audioConfig = GAME_CONFIG.assetManifest.audio;
-    const soundKeys = ['background', 'flap', 'coinCollect', 'collision', 'gameOver'];
+    const soundKeys = ['background', 'flap', 'coinCollect', 'collision', 'gameOver', 'purchase'];
     
     for (const key of soundKeys) {
       const config = audioConfig[key];
@@ -177,35 +195,66 @@ class AudioManager {
     return this._playWithWebAudio(key, options) || this._playHtmlAudio(key, options);
   }
 
-  playMusic(key, options = {}) {
-    if (this.music) {
-      this.stopMusic();
+  // ---- MUSIC ----
+  // Music sirf tab bajna chahiye jab: game chal raha ho, pause na ho,
+  // music ON ho aur sound ON ho. Har change ke baad _syncMusic() yahi check karta hai.
+  _shouldPlayMusic() {
+    return this.musicWanted && !this.musicPaused && this.musicEnabled && this.soundEnabled;
+  }
+
+  _syncMusic() {
+    if (this._shouldPlayMusic()) {
+      const el = this.music?.element;
+      if (el) {
+        if (el.paused) el.play().catch(() => {});
+      } else {
+        this.music = this.play(this.musicKey, { isMusic: true, loop: true });
+      }
+    } else if (this.music?.element && !this.music.element.paused) {
+      this.music.element.pause();
     }
-    
-    this.music = this.play(key, { ...options, isMusic: true, loop: true });
+  }
+
+  _applyMusicVolume() {
+    if (this.music?.element) {
+      this.music.element.volume = Math.max(0, Math.min(1, this.musicVolume * this.masterVolume));
+    }
+  }
+
+  // Game start hone par engine ye call karta hai
+  playMusic(key = 'background') {
+    this._dropMusicElement();
+    this.musicKey = key;
+    this.musicWanted = true;
+    this.musicPaused = false;
+    this._syncMusic();
     return this.music;
   }
 
-  stopMusic() {
+  _dropMusicElement() {
     if (this.music) {
       this.music.stop?.();
       this.music = null;
     }
   }
 
-  pauseMusic() {
-    if (this.music?.element) {
-      this.music.element.pause();
-    } else if (this.music?.source) {
-      this.music.source.stop();
-      this.music = null;
-    }
+  // Game over / screen se bahar nikalne par
+  stopMusic() {
+    this.musicWanted = false;
+    this.musicPaused = false;
+    this._dropMusicElement();
   }
 
+  // Game pause hone par
+  pauseMusic() {
+    this.musicPaused = true;
+    this._syncMusic();
+  }
+
+  // Game resume hone par
   resumeMusic() {
-    if (this.musicEnabled && this.sounds.has('background')) {
-      this.playMusic('background');
-    }
+    this.musicPaused = false;
+    this._syncMusic();
   }
 
   playSfx(key, options = {}) {
@@ -279,6 +328,37 @@ class AudioManager {
     this.playSfx('coinCollect', { volume: 0.7 });
   }
 
+  // Bird / world kharidne par (ek baar). File: public/assets/audio/purchase_success.mp3
+  playPurchase() {
+    if (!this.soundEnabled) return null;
+    const audio = this.sounds.get('purchase');
+    // File mil gayi to wahi bajegi, warna chhota synth chime (taaki silent na rahe)
+    if (audio && audio.readyState > 0 && !audio.error) {
+      return this.playSfx('purchase', { volume: 1 });
+    }
+    this._ensureAudioContext();
+    if (this.audioContext && this.audioContext.state === 'running') {
+      try {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        const now = this.audioContext.currentTime;
+        notes.forEach((freq, idx) => {
+          const osc = this.audioContext.createOscillator();
+          const gain = this.audioContext.createGain();
+          const t = now + idx * 0.1;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.25 * this.masterVolume * this.sfxVolume, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+          osc.connect(gain);
+          gain.connect(this.sfxGainNode || this.masterGainNode || this.audioContext.destination);
+          osc.start(t);
+          osc.stop(t + 0.42);
+        });
+      } catch {}
+    }
+    return null;
+  }
+
   playIntro() {
     if (!this.soundEnabled || !this.musicEnabled) return null;
     this._ensureAudioContext();
@@ -318,6 +398,7 @@ class AudioManager {
         }
       }
     }
+    this._applyMusicVolume();
   }
 
   setMusicVolume(volume) {
@@ -359,17 +440,14 @@ class AudioManager {
         }
       }
     }
+    this._syncMusic();
   }
 
   setMusicEnabled(enabled) {
     this.musicEnabled = enabled;
     persistence.setMusicEnabled(enabled);
-    
-    if (enabled) {
-      this.resumeMusic();
-    } else {
-      this.pauseMusic();
-    }
+    // Settings/Home me toggle karne par music nahi bajega, sirf game ke andar
+    this._syncMusic();
   }
 
   toggleSound() {
@@ -420,6 +498,9 @@ class AudioManager {
     }
     this.sounds.clear();
     this.initialized = false;
+    this.initPromise = null;
+    this.musicWanted = false;
+    this.musicPaused = false;
   }
 }
 

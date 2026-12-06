@@ -5,9 +5,9 @@ export const GAME_CONFIG = {
   },
   
   physics: {
-    gravity: 1400,
-    flapStrength: -520,
-    maxFallSpeed: 800,
+    gravity: 1100,        // pehle 1400 — kam = bird dheere girti hai
+    flapStrength: -460,   // pehle -520 — hop ki unchai pehle jitni hi rahe
+    maxFallSpeed: 600,    // pehle 800 — girne ki max speed
     horizontalSpeed: 180,
   },
   
@@ -26,10 +26,10 @@ export const GAME_CONFIG = {
   },
   
   pipe: {
-    width: 72,
-    gapHeight: 200,
-    minGapY: 130,
-    maxGapY: 510,
+    width: 68,            // pehle 72 (4px patla)
+    gapHeight: 220,       // pehle 200 (+20px gap)
+    minGapY: 120,         // gap bada hone par upar-neeche ki variety pehle jaisi rahe
+    maxGapY: 520,
     spawnInterval: 1550,
     speed: 175,
     initialDelay: 750,
@@ -280,6 +280,7 @@ export const GAME_CONFIG = {
       coinCollect: { file: 'coin_collect', ext: 'mp3' },
       collision: { file: 'collision', ext: 'mp3' },
       gameOver: { file: 'game_over', ext: 'wav' },
+      purchase: { file: 'purchase_success', ext: 'mp3' },
       path: '/assets/audio/',
     },
   },
