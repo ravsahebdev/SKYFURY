@@ -13,24 +13,24 @@ export class GameEngine {
     this.accumulator = 0;
     this.fixedTimeStep = 1000 / 60;
     this.maxSubSteps = 5;
-    
+
     this.width = 0;
     this.height = 0;
     this.scale = 1;
     this.dpr = window.devicePixelRatio || 1;
-    
+
     this.gameState = 'loading';
     this.score = 0;
     this.bestScore = 0;
     this.coinsCollected = 0;
     this.runCoins = 0;
-    
+
     this.bird = null;
     this.pipes = [];
     this.coins = [];
     this.particles = [];
     this.environment = null;
-    
+
     this.selectedBird = 'classic';
     this.selectedWorld = 'morning';
     this.birdLives = 1;
@@ -38,16 +38,16 @@ export class GameEngine {
     this.invincible = false;
     this.invincibilityTimer = 0;
     this.collisionEffect = null;
-    
+
     this.pipeSpawnTimer = 0;
     this.pipeSpeed = GAME_CONFIG.pipe.speed;
     this.pipeGapHeight = GAME_CONFIG.pipe.gapHeight;
     this.difficultyTimer = 0;
-    
+
     this.inputHandlers = {};
     this.resizeHandler = null;
     this.visibilityHandler = null;
-    
+
     this.callbacks = {
       onGameOver: null,
       onScoreChange: null,
@@ -75,10 +75,10 @@ export class GameEngine {
     this.touchHandler = (e) => this._handleInput(e);
     this.clickHandler = (e) => this._handleInput(e);
     this.keydownHandler = (e) => this._handleKeydown(e);
-    
+
     window.addEventListener('resize', this.resizeHandler);
     document.addEventListener('visibilitychange', this.visibilityHandler);
-    
+
     this.canvas.addEventListener('touchstart', this.touchHandler, { passive: false });
     this.canvas.addEventListener('mousedown', this.clickHandler);
     window.addEventListener('keydown', this.keydownHandler);
@@ -95,17 +95,17 @@ export class GameEngine {
     const rect = this.canvas.parentElement.getBoundingClientRect();
     this.width = rect.width;
     this.height = rect.height;
-    
+
     const baseWidth = GAME_CONFIG.canvas.baseWidth;
     const baseHeight = GAME_CONFIG.canvas.baseHeight;
-    
+
     this.scale = Math.min(this.width / baseWidth, this.height / baseHeight);
-    
+
     this.canvas.width = this.width * this.dpr;
     this.canvas.height = this.height * this.dpr;
     this.canvas.style.width = `${this.width}px`;
     this.canvas.style.height = `${this.height}px`;
-    
+
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
   }
 
@@ -113,12 +113,12 @@ export class GameEngine {
     if (e.type === 'touchstart') {
       e.preventDefault();
     }
-    
+
     // Blur any active DOM elements so key events go directly to canvas
     if (document.activeElement && document.activeElement !== document.body) {
       document.activeElement.blur();
     }
-    
+
     if (this.gameState === 'playing') {
       this._flap();
     } else if (this.gameState === 'ready') {
@@ -130,11 +130,11 @@ export class GameEngine {
   _handleKeydown(e) {
     if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
       e.preventDefault();
-      
+
       if (document.activeElement && document.activeElement !== document.body) {
         document.activeElement.blur();
       }
-      
+
       if (this.gameState === 'playing') {
         this._flap();
       } else if (this.gameState === 'ready') {
@@ -178,7 +178,7 @@ export class GameEngine {
     this._resetGame();
     this.gameState = 'playing';
     this._notifyStateChange('playing');
-    
+
     if (!this.running) {
       this.running = true;
       this.lastTime = performance.now();
@@ -201,12 +201,12 @@ export class GameEngine {
     this.pipeSpeed = GAME_CONFIG.pipe.speed;
     this.pipeGapHeight = GAME_CONFIG.pipe.gapHeight;
     this.difficultyTimer = 0;
-    
+
     this._createBird();
     this._notifyScoreChange(0);
     this._notifyLifeChange(this.currentLives);
     this._notifyCoinChange(0);
-    
+
     audioManager.playMusic('background');
   }
 
@@ -218,6 +218,7 @@ export class GameEngine {
       velocity: -200, // gentle initial lift
       rotation: -0.15,
       frame: 1,
+      frameIndex: 0,
       frameTimer: 0,
       width: birdConfig.width,
       height: birdConfig.height,
@@ -230,19 +231,21 @@ export class GameEngine {
       },
       update: (dt) => {
         if (!this.bird.alive) return;
-        
+
         this.bird.velocity += GAME_CONFIG.physics.gravity * dt;
         this.bird.velocity = Math.min(this.bird.velocity, GAME_CONFIG.physics.maxFallSpeed);
         this.bird.y += this.bird.velocity * dt;
-        
+
         const targetRotation = Math.min(Math.max(this.bird.velocity * 0.0015, -0.5), 1.5);
         this.bird.rotation += (targetRotation - this.bird.rotation) * 0.1;
-        
+
         if (!this.bird.animPaused) {
           this.bird.frameTimer += dt * 1000;
           if (this.bird.frameTimer >= GAME_CONFIG.bird.animationFrameTime) {
             this.bird.frameTimer = 0;
-            this.bird.frame = (this.bird.frame % 5) + 1;
+            const seq = GAME_CONFIG.assetManifest.birds[this.selectedBird].sequence;
+            this.bird.frameIndex = (this.bird.frameIndex + 1) % seq.length;
+            this.bird.frame = seq[this.bird.frameIndex];
           }
         } else {
           this.bird.frame = this.bird.animPausedFrame || this.bird.frame;
@@ -260,18 +263,18 @@ export class GameEngine {
 
   _renderBird(ctx) {
     if (!this.bird) return;
-    
+
     ctx.save();
     ctx.translate(this.bird.x, this.bird.y);
     ctx.rotate(this.bird.rotation);
-    
+
     if (this.invincible && Math.floor(performance.now() / 100) % 2 === 0) {
       ctx.globalAlpha = 0.5;
     }
-    
+
     const frameKey = `bird_${this.selectedBird}_${this.bird.frame}`;
     const img = assetRegistry.getImage(frameKey);
-    
+
     if (img) {
       ctx.drawImage(
         img,
@@ -286,11 +289,11 @@ export class GameEngine {
       ctx.ellipse(0, 0, this.bird.width / 2, this.bird.height / 2, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    
+
     if (this.collisionEffect && this.collisionEffect.active) {
       this._renderCollisionStars(ctx);
     }
-    
+
     ctx.restore();
   }
 
@@ -299,7 +302,7 @@ export class GameEngine {
     const { stars, timer, duration } = this.collisionEffect;
     const progress = 1 - timer / duration;
     const elapsed = duration - timer;
-    
+
     ctx.save();
     for (let i = 0; i < stars.length; i++) {
       const star = stars[i];
@@ -308,12 +311,12 @@ export class GameEngine {
       const orbitRadiusY = 8;
       const starX = Math.cos(orbitAngle) * orbitRadiusX;
       const starY = -this.bird.height / 2 - 12 + Math.sin(orbitAngle) * orbitRadiusY;
-      
+
       ctx.save();
       ctx.translate(starX, starY);
       ctx.rotate(progress * Math.PI * 4);
       ctx.globalAlpha = Math.max(0, Math.min(1, timer / (duration * 0.2)));
-      
+
       ctx.fillStyle = '#FFD700';
       ctx.shadowColor = '#FFA500';
       ctx.shadowBlur = 6;
@@ -352,7 +355,7 @@ export class GameEngine {
 
   gameOver() {
     if (this.gameState === 'gameover') return;
-    
+
     this.gameState = 'gameover';
     this.running = false;
     this.bird.alive = false;
@@ -370,20 +373,20 @@ export class GameEngine {
 
   _gameLoop(currentTime) {
     if (!this.running) return;
-    
+
     const deltaTime = Math.min((currentTime - this.lastTime) / 1000, 0.1);
     this.lastTime = currentTime;
-    
+
     this.accumulator += deltaTime * 1000;
-    
+
     while (this.accumulator >= this.fixedTimeStep && this.maxSubSteps-- > 0) {
       this._update(this.fixedTimeStep / 1000);
       this.accumulator -= this.fixedTimeStep;
     }
     this.maxSubSteps = 5;
-    
+
     this._render();
-    
+
     if (this.running) {
       requestAnimationFrame((time) => this._gameLoop(time));
     }
@@ -391,12 +394,12 @@ export class GameEngine {
 
   _update(dt) {
     if (this.gameState !== 'playing') return;
-    
+
     this.bird.update(dt);
-    
+
     this._updateInvincibility(dt);
     this._updateCollisionEffect(dt);
-    
+
     this._updatePipes(dt);
     this._updateCoins(dt);
     this._updateParticles(dt);
@@ -422,7 +425,7 @@ export class GameEngine {
       if (this.collisionEffect.timer <= 0) {
         this.collisionEffect.active = false;
         this.collisionEffect = null;
-        
+
         if (this.currentLives > 0) {
           this._respawnBird();
           this.invincible = true;
@@ -439,21 +442,21 @@ export class GameEngine {
   _updatePipes(dt) {
     if (this.isColliding) return;
     this.pipeSpawnTimer -= dt * 1000;
-    
+
     if (this.pipeSpawnTimer <= 0) {
       this._spawnPipe();
       this.pipeSpawnTimer = GAME_CONFIG.pipe.spawnInterval;
     }
-    
+
     for (let i = this.pipes.length - 1; i >= 0; i--) {
       const pipe = this.pipes[i];
       pipe.x -= this.pipeSpeed * dt;
-      
+
       if (!pipe.scored && pipe.x + GAME_CONFIG.pipe.width / 2 < this.bird.x) {
         pipe.scored = true;
         this._addScore(1);
       }
-      
+
       if (pipe.x + GAME_CONFIG.pipe.width < -50) {
         this.pipes.splice(i, 1);
       }
@@ -465,7 +468,7 @@ export class GameEngine {
     const maxY = GAME_CONFIG.pipe.maxGapY - this.pipeGapHeight / 2;
     const gapCenter = minY + Math.random() * (maxY - minY);
     const pipeX = this.width / this.scale + GAME_CONFIG.pipe.width;
-    
+
     const pipe = {
       x: pipeX,
       gapCenter,
@@ -474,19 +477,19 @@ export class GameEngine {
       hasCoin: Math.random() < GAME_CONFIG.coin.spawnChance,
       coinY: 0,
     };
-    
+
     if (pipe.hasCoin) {
       const coinMinY = pipe.gapCenter - pipe.gapHeight / 2 + GAME_CONFIG.coin.size;
       const coinMaxY = pipe.gapCenter + pipe.gapHeight / 2 - GAME_CONFIG.coin.size;
       pipe.coinY = coinMinY + Math.random() * (coinMaxY - coinMinY);
-      
+
       this.coins.push({
         x: pipeX,
         y: pipe.coinY,
         collected: false,
       });
     }
-    
+
     this.pipes.push(pipe);
   }
 
@@ -495,7 +498,7 @@ export class GameEngine {
     for (let i = this.coins.length - 1; i >= 0; i--) {
       const coin = this.coins[i];
       coin.x -= this.pipeSpeed * dt;
-      
+
       if (coin.x + GAME_CONFIG.coin.size < -50) {
         this.coins.splice(i, 1);
       }
@@ -510,7 +513,7 @@ export class GameEngine {
       p.vy += 500 * dt;
       p.life -= dt;
       p.alpha = p.life / p.maxLife;
-      
+
       if (p.life <= 0) {
         this.particles.splice(i, 1);
       }
@@ -525,7 +528,7 @@ export class GameEngine {
 
   _updateDifficulty(dt) {
     this.difficultyTimer += dt * 1000;
-    
+
     if (this.difficultyTimer >= GAME_CONFIG.pipe.difficultyIncreaseInterval) {
       this.difficultyTimer = 0;
       this.pipeSpeed = Math.min(
@@ -541,15 +544,15 @@ export class GameEngine {
 
   _checkCollisions() {
     if (this.invincible || !this.bird.alive || this.isColliding) return;
-    
+
     const birdRect = this.bird.getCollisionRect();
-    
+
     for (const pipe of this.pipes) {
       const pipeLeft = pipe.x - GAME_CONFIG.pipe.width / 2;
       const pipeRight = pipe.x + GAME_CONFIG.pipe.width / 2;
       const gapTop = pipe.gapCenter - pipe.gapHeight / 2;
       const gapBottom = pipe.gapCenter + pipe.gapHeight / 2;
-      
+
       if (birdRect.x + birdRect.width > pipeLeft && birdRect.x < pipeRight) {
         if (birdRect.y < gapTop || birdRect.y + birdRect.height > gapBottom) {
           this._handleCollision();
@@ -557,13 +560,13 @@ export class GameEngine {
         }
       }
     }
-    
+
     for (let i = this.coins.length - 1; i >= 0; i--) {
       const coin = this.coins[i];
       const dx = this.bird.x - coin.x;
       const dy = this.bird.y - coin.y;
       const dist = Math.sqrt(dx * dx + dy * dy);
-      
+
       if (dist < GAME_CONFIG.coin.collisionSize) {
         this._collectCoin(i);
       }
@@ -575,7 +578,7 @@ export class GameEngine {
       this.bird.y = this.bird.collisionHeight / 2;
       this.bird.velocity = 0;
     }
-    
+
     const canvasHeight = this.height / this.scale;
     const groundY = this.environment ? this.environment.getGroundY(canvasHeight) : canvasHeight - 65;
     if (this.bird.y + this.bird.collisionHeight / 2 > groundY) {
@@ -588,10 +591,10 @@ export class GameEngine {
     if (this.isColliding || this.invincible) return;
     this.isColliding = true;
     audioManager.playCollision();
-    
+
     this.currentLives--;
     this._notifyLifeChange(this.currentLives);
-    
+
     // 1. Bird moves backwards approximately 10px
     this.bird.x = Math.max(20, this.bird.x - GAME_CONFIG.bird.collisionKnockback);
     // 3. Bird begins falling under gravity
@@ -599,7 +602,7 @@ export class GameEngine {
     // 5. Normal flying animation pauses during collision animation
     this.bird.animPaused = true;
     this.bird.animPausedFrame = this.bird.frame;
-    
+
     // 2. 3-4 stars appear and orbit above its head
     this.collisionEffect = {
       active: true,
@@ -609,7 +612,7 @@ export class GameEngine {
         angle: (i / GAME_CONFIG.bird.collisionStarsCount) * Math.PI * 2,
       })),
     };
-    
+
     this._createCollisionParticles();
   }
 
@@ -638,9 +641,10 @@ export class GameEngine {
     this.bird.rotation = 0;
     this.bird.alive = true;
     this.bird.frame = 1;
+    this.bird.frameIndex = 0;
     this.bird.frameTimer = 0;
     this.bird.animPaused = false;
-    
+
     // Clear old pipes and uncollected coins from previous run
     this.pipes = [];
     this.coins = [];
@@ -652,12 +656,12 @@ export class GameEngine {
     if (!coin || coin.collected) return;
     coin.collected = true;
     this.coins.splice(index, 1);
-    
+
     this.runCoins++;
     this.coinsCollected++;
     persistence.addCoins(1);
     this._notifyCoinChange(this.runCoins);
-    
+
     audioManager.playCoinCollect();
     this._createCoinParticles(coin.x, coin.y);
   }
@@ -684,7 +688,7 @@ export class GameEngine {
     this.score += points;
     this._notifyScoreChange(this.score);
     audioManager.playPipeCross();
-    
+
     if (this.score > this.bestScore) {
       this.bestScore = this.score;
     }
@@ -695,34 +699,34 @@ export class GameEngine {
     const scale = this.scale;
     const canvasWidth = this.width / scale;
     const canvasHeight = this.height / scale;
-    
+
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.width, this.height);
-    
+
     ctx.scale(scale, scale);
-    
+
     // 1-5: Environmental background layers (sky, sun/moon, clouds, mountains, trees)
     if (this.environment) {
       this.environment.renderBackground(ctx, canvasWidth, canvasHeight);
     }
-    
+
     // 6: Pipes (Glossy 3D theme pipes)
     this._renderPipes(ctx, canvasWidth, canvasHeight);
-    
+
     // Coins
     this._renderCoins(ctx);
-    
+
     // 7: Bird & Collision stars
     this.bird.render(ctx);
-    
+
     // 8: Foreground particles
     this._renderParticles(ctx);
-    
+
     // 9: Ground layer (in front of pipes and background)
     if (this.environment) {
       this.environment.renderGround(ctx, canvasWidth, canvasHeight);
     }
-    
+
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
   }
 
@@ -753,17 +757,17 @@ export class GameEngine {
         cap: '#C2185B',
       },
     };
-    
+
     const colors = pipeColors[this.selectedWorld] || pipeColors.morning;
     const pipeWidth = GAME_CONFIG.pipe.width;
     const capHeight = 32;
     const capExtra = 12; // 6px each side
-    
+
     for (const pipe of this.pipes) {
       const pipeLeft = pipe.x - pipeWidth / 2;
       const gapTop = pipe.gapCenter - pipe.gapHeight / 2;
       const gapBottom = pipe.gapCenter + pipe.gapHeight / 2;
-      
+
       // Top Pipe Body
       const topHeight = gapTop - capHeight;
       if (topHeight > 0) {
@@ -777,12 +781,12 @@ export class GameEngine {
         topGrad.addColorStop(1, colors.shadow);
         ctx.fillStyle = topGrad;
         ctx.fillRect(pipeLeft, 0, pipeWidth, topHeight);
-        
+
         // Specular highlight stripe
         ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
         ctx.fillRect(pipeLeft + pipeWidth * 0.58, 0, pipeWidth * 0.1, topHeight);
       }
-      
+
       // Top Pipe Cap Lip
       const topCapY = gapTop - capHeight;
       const capGrad = ctx.createLinearGradient(pipeLeft - capExtra / 2, 0, pipeLeft + pipeWidth + capExtra / 2, 0);
@@ -793,26 +797,26 @@ export class GameEngine {
       capGrad.addColorStop(0.70, colors.specular);
       capGrad.addColorStop(0.85, colors.cap);
       capGrad.addColorStop(1, colors.shadow);
-      
+
       ctx.fillStyle = capGrad;
       ctx.beginPath();
       ctx.roundRect(pipeLeft - capExtra / 2, topCapY, pipeWidth + capExtra, capHeight, 4);
       ctx.fill();
-      
+
       // Cap inner lip line
       ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
       ctx.fillRect(pipeLeft - capExtra / 2 + 2, gapTop - 3, pipeWidth + capExtra - 4, 3);
-      
+
       // Bottom Pipe Cap Lip
       ctx.fillStyle = capGrad;
       ctx.beginPath();
       ctx.roundRect(pipeLeft - capExtra / 2, gapBottom, pipeWidth + capExtra, capHeight, 4);
       ctx.fill();
-      
+
       // Cap inner lip line
       ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
       ctx.fillRect(pipeLeft - capExtra / 2 + 2, gapBottom, pipeWidth + capExtra - 4, 3);
-      
+
       // Bottom Pipe Body (extends down through ground)
       const bottomBodyY = gapBottom + capHeight;
       const bottomHeight = Math.max(0, canvasHeight - bottomBodyY);
@@ -827,7 +831,7 @@ export class GameEngine {
         bottomGrad.addColorStop(1, colors.shadow);
         ctx.fillStyle = bottomGrad;
         ctx.fillRect(pipeLeft, bottomBodyY, pipeWidth, bottomHeight);
-        
+
         // Specular highlight stripe
         ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
         ctx.fillRect(pipeLeft + pipeWidth * 0.58, bottomBodyY, pipeWidth * 0.1, bottomHeight);
@@ -838,10 +842,10 @@ export class GameEngine {
   _renderCoins(ctx) {
     const coinImg = assetRegistry.getImage('coin') || assetRegistry.getImage('coin_1');
     const size = GAME_CONFIG.coin.size;
-    
+
     for (const coin of this.coins) {
       if (coin.collected) continue;
-      
+
       if (coinImg) {
         ctx.drawImage(
           coinImg,

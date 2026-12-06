@@ -16,8 +16,8 @@ class AssetRegistry {
   }
 
   _updateProgress() {
-    this.loadingProgress = this.totalAssets > 0 
-      ? this.loadedAssets / this.totalAssets 
+    this.loadingProgress = this.totalAssets > 0
+      ? this.loadedAssets / this.totalAssets
       : 1;
     if (this.onProgressCallback) {
       this.onProgressCallback(this.loadingProgress);
@@ -29,10 +29,10 @@ class AssetRegistry {
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
-    
+
     ctx.fillStyle = color;
     ctx.fillRect(0, 0, width, height);
-    
+
     if (label) {
       ctx.fillStyle = '#FFF';
       ctx.font = '12px Arial';
@@ -40,7 +40,7 @@ class AssetRegistry {
       ctx.textBaseline = 'middle';
       ctx.fillText(label, width / 2, height / 2);
     }
-    
+
     const img = new Image();
     img.src = canvas.toDataURL();
     return img;
@@ -54,41 +54,41 @@ class AssetRegistry {
     };
     const color = colors[birdType]?.[0] || '#FFD700';
     const accentColor = colors[birdType]?.[1] || '#FFA500';
-    
+
     const canvas = document.createElement('canvas');
     canvas.width = ASSET_SPECS.bird.width;
     canvas.height = ASSET_SPECS.bird.height;
     const ctx = canvas.getContext('2d');
-    
+
     const wingOffset = Math.sin(frame * 0.8) * 4;
-    
+
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.ellipse(24, 18, 20, 14, 0, 0, Math.PI * 2);
     ctx.fill();
-    
+
     ctx.fillStyle = accentColor;
     ctx.beginPath();
     ctx.ellipse(24 + wingOffset, 22, 12, 6, -0.3, 0, Math.PI * 2);
     ctx.fill();
-    
+
     ctx.fillStyle = '#FFF';
     ctx.beginPath();
     ctx.arc(32, 14, 5, 0, Math.PI * 2);
     ctx.fill();
-    
+
     ctx.fillStyle = '#000';
     ctx.beginPath();
     ctx.arc(33, 14, 2, 0, Math.PI * 2);
     ctx.fill();
-    
+
     ctx.fillStyle = '#FF6B35';
     ctx.beginPath();
     ctx.moveTo(40, 18);
     ctx.lineTo(48, 16);
     ctx.lineTo(40, 20);
     ctx.fill();
-    
+
     const img = new Image();
     img.src = canvas.toDataURL();
     return img;
@@ -122,12 +122,12 @@ class AssetRegistry {
         ground: '#8B4513',
       },
     };
-    
+
     const colors = worldColors[worldType] || worldColors.morning;
     const specs = ASSET_SPECS.world;
-    
+
     let width, height, fillColor, label;
-    
+
     switch (layer) {
       case 'sky':
         width = specs.sky.width;
@@ -252,7 +252,7 @@ class AssetRegistry {
         fillColor = '#666';
         label = layer;
     }
-    
+
     return this._createPlaceholderImage(width, height, fillColor, label);
   }
 
@@ -260,7 +260,7 @@ class AssetRegistry {
     const pipeColors = GAME_CONFIG.worlds[worldType]?.pipeColors || GAME_CONFIG.worlds.morning.pipeColors;
     const specs = ASSET_SPECS.pipe;
     const isTop = type.includes('top');
-    
+
     let width, height, mainColor, _capColor;
     if (type.includes('cap')) {
       width = specs.capTop.width;
@@ -273,12 +273,12 @@ class AssetRegistry {
       mainColor = isTop ? pipeColors.top : pipeColors.bottom;
       _capColor = pipeColors.highlight;
     }
-    
+
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
-    
+
     const grad = ctx.createLinearGradient(0, 0, width, 0);
     grad.addColorStop(0, pipeColors.shadow);
     grad.addColorStop(0.3, mainColor);
@@ -286,11 +286,11 @@ class AssetRegistry {
     grad.addColorStop(1, pipeColors.highlight);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
-    
+
     ctx.fillStyle = pipeColors.highlight + '80';
     ctx.fillRect(0, 0, width, 4);
     ctx.fillRect(0, height - 4, width, 4);
-    
+
     const img = new Image();
     img.src = canvas.toDataURL();
     return img;
@@ -301,7 +301,7 @@ class AssetRegistry {
     canvas.width = ASSET_SPECS.coin.frameSize.width;
     canvas.height = ASSET_SPECS.coin.frameSize.height;
     const ctx = canvas.getContext('2d');
-    
+
     const grad = ctx.createRadialGradient(14, 14, 2, 14, 14, 14);
     grad.addColorStop(0, '#FFD700');
     grad.addColorStop(0.5, '#FFA500');
@@ -310,12 +310,12 @@ class AssetRegistry {
     ctx.beginPath();
     ctx.arc(14, 14, 13, 0, Math.PI * 2);
     ctx.fill();
-    
+
     ctx.fillStyle = '#FFF8DC';
     ctx.beginPath();
     ctx.arc(11, 11, 3, 0, Math.PI * 2);
     ctx.fill();
-    
+
     const img = new Image();
     img.src = canvas.toDataURL();
     return img;
@@ -324,7 +324,7 @@ class AssetRegistry {
   _createUIPlaceholder(type) {
     const specs = ASSET_SPECS.ui;
     let width, height, color, label;
-    
+
     switch (type) {
       case 'homeScreenBg':
         width = specs.homeScreenBg.width;
@@ -338,7 +338,7 @@ class AssetRegistry {
         color = '#666';
         label = type;
     }
-    
+
     return this._createPlaceholderImage(width, height, color, label);
   }
 
@@ -352,7 +352,7 @@ class AssetRegistry {
     if (this.images.has(key)) {
       return this.images.get(key);
     }
-    
+
     return new Promise((resolve) => {
       const img = new Image();
       img.onload = () => {
@@ -376,7 +376,7 @@ class AssetRegistry {
     if (this.audio.has(key)) {
       return this.audio.get(key);
     }
-    
+
     return new Promise((resolve) => {
       const audio = new Audio();
       audio.preload = 'auto';
@@ -402,24 +402,24 @@ class AssetRegistry {
     this.totalAssets = 0;
     this.loadedAssets = 0;
     this._updateProgress();
-    
+
     const manifest = GAME_CONFIG.assetManifest;
     const promises = [];
-    
+
     for (const [birdId, birdConfig] of Object.entries(manifest.birds)) {
-      for (let i = 1; i <= birdConfig.frames; i++) {
+      for (const i of [...new Set(birdConfig.sequence)]) {
         const key = `bird_${birdId}_${i}`;
         const src = `${birdConfig.path}${birdConfig.prefix}${i}.${birdConfig.extension}`;
         this.totalAssets++;
         promises.push(this.loadImage(key, src, () => this._createBirdPlaceholder(i, birdId)));
       }
     }
-    
+
     for (const [worldId, worldConfig] of Object.entries(manifest.worlds)) {
       this.totalAssets++;
-      promises.push(this.loadImage(`world_${worldId}_bg`, `${worldConfig.path}${worldConfig.background}.${worldConfig.extension}`, 
+      promises.push(this.loadImage(`world_${worldId}_bg`, `${worldConfig.path}${worldConfig.background}.${worldConfig.extension}`,
         () => this._createWorldPlaceholder('sky', worldId)));
-      
+
       for (const layer of worldConfig.layers) {
         const layerKey = layer.replace(/\.$/, '');
         const key = `world_${worldId}_${layerKey}`;
@@ -428,7 +428,7 @@ class AssetRegistry {
         promises.push(this.loadImage(key, src, () => this._createWorldPlaceholder(layerKey, worldId)));
       }
     }
-    
+
     for (const [worldId, pipeConfig] of Object.entries(manifest.pipes)) {
       const types = ['top', 'bottom', 'capTop', 'capBottom'];
       for (const type of types) {
@@ -438,7 +438,7 @@ class AssetRegistry {
         promises.push(this.loadImage(key, src, () => this._createPipePlaceholder(type, worldId)));
       }
     }
-    
+
     const coinKey = 'coin';
     const coinSrc = `${manifest.coins.path}${manifest.coins.file || 'coin'}.${manifest.coins.extension}`;
     this.totalAssets++;
@@ -446,7 +446,7 @@ class AssetRegistry {
       this.images.set('coin_1', img);
       return img;
     }));
-    
+
     const uiTypes = ['homeScreenBg'];
     for (const type of uiTypes) {
       const key = `ui_${type}`;
@@ -455,7 +455,7 @@ class AssetRegistry {
       this.totalAssets++;
       promises.push(this.loadImage(key, src, () => this._createUIPlaceholder(type)));
     }
-    
+
     const audioTypes = ['background', 'flap', 'coinCollect', 'collision', 'gameOver'];
     for (const type of audioTypes) {
       const config = manifest.audio[type];
@@ -465,7 +465,7 @@ class AssetRegistry {
       this.totalAssets++;
       promises.push(this.loadAudio(key, src));
     }
-    
+
     await Promise.all(promises);
     return this;
   }

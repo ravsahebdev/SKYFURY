@@ -3,20 +3,20 @@ export const GAME_CONFIG = {
     baseWidth: 400,
     baseHeight: 700,
   },
-  
+
   physics: {
     gravity: 1100,        // pehle 1400 — kam = bird dheere girti hai
     flapStrength: -460,   // pehle -520 — hop ki unchai pehle jitni hi rahe
     maxFallSpeed: 600,    // pehle 800 — girne ki max speed
     horizontalSpeed: 180,
   },
-  
+
   bird: {
     width: 48,
     height: 36,
     collisionWidth: 34,
     collisionHeight: 26,
-    animationFrameTime: 120,
+    animationFrameTime: 150,
     startX: 80,
     startY: 350,
     respawnInvincibilityTime: 1000,
@@ -24,7 +24,7 @@ export const GAME_CONFIG = {
     collisionStarsCount: 4,
     collisionStarDuration: 800,
   },
-  
+
   pipe: {
     width: 68,            // pehle 72 (4px patla)
     gapHeight: 220,       // pehle 200 (+20px gap)
@@ -39,7 +39,7 @@ export const GAME_CONFIG = {
     minGapHeight: 160,
     maxSpeed: 270,
   },
-  
+
   coin: {
     size: 32,
     collisionSize: 26,
@@ -49,7 +49,7 @@ export const GAME_CONFIG = {
     collectionEffectDuration: 400,
     soundCooldown: 120,
   },
-  
+
   worlds: {
     morning: {
       id: 'morning',
@@ -107,7 +107,7 @@ export const GAME_CONFIG = {
       },
     },
   },
-  
+
   birds: {
     classic: {
       id: 'classic',
@@ -137,32 +137,32 @@ export const GAME_CONFIG = {
       accentColor: '#FF4500',
     },
   },
-  
+
   audio: {
     masterVolume: 0.7,
     musicVolume: 0.35,
     sfxVolume: 0.6,
     musicFadeTime: 500,
   },
-  
+
   gameplay: {
     initialLives: 1,
     maxScore: 999999,
     scorePerPipe: 1,
     coinValue: 1,
   },
-  
+
   testing: {
     enabled: true,
     initialCoins: 100000,
   },
-  
+
   ui: {
     buttonPressScale: 0.95,
     transitionDuration: 200,
     toastDuration: 2000,
   },
-  
+
   storage: {
     keys: {
       bestScore: 'skyfury_best_score',
@@ -183,7 +183,7 @@ export const GAME_CONFIG = {
     defaultMusicEnabled: true,
     defaultMasterVolume: 0.7,
   },
-  
+
   pwa: {
     name: 'SKYFURY',
     shortName: 'SKYFURY',
@@ -195,23 +195,26 @@ export const GAME_CONFIG = {
     scope: '/',
     startUrl: '/',
   },
-  
+
   assetManifest: {
     birds: {
       classic: {
         frames: 5,
+        sequence: [1, 3, 4, 3],
         prefix: 'bird_classic_',
         extension: 'png',
         path: '/assets/images/birds/classic/',
       },
       premium: {
         frames: 5,
+        sequence: [1, 2, 3, 4, 5],
         prefix: 'bird_premium_',
         extension: 'png',
         path: '/assets/images/birds/premium/',
       },
       legendary: {
         frames: 5,
+        sequence: [1, 2, 3, 4, 5],
         prefix: 'bird_legendary_',
         extension: 'png',
         path: '/assets/images/birds/legendary/',
