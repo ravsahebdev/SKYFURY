@@ -1,34 +1,40 @@
 import { useCallback, useMemo } from "react";
-import { ScreenContainer } from "../ui/ScreenContainer.jsx";
 import { persistence } from "../../store/persistence.js";
 import { GAME_CONFIG } from "../../config/gameConfig.js";
 import { audioManager } from "../../systems/audioManager.js";
 import { CoinPill } from "../ui/CoinPill.jsx";
+import { Icon } from "../ui/Icon.jsx";
 
-// Har world ka preview: sky gradient, icon, pipe ka rang (game ke pipes jaisa)
+// Har world ka preview: sky gradient, mini pipes ka rang (game ke pipes jaisa), icon, badge
 const worldPreviews = {
   morning: {
     sky: "linear-gradient(180deg,#38bdf8 0%,#7dd3fc 55%,#bae6fd 100%)",
-    icon: "☀️",
     pipe: "linear-gradient(90deg,#14532d,#22c55e 55%,#14532d)",
-    tag: "Sunny",
-    tagClass: "bg-sky-400/20 text-sky-200 border-sky-300/40",
+    icon: "wb_sunny",
+    iconColor: "text-gold-core",
+    iconBorder: "border-gold-core/40",
+    tag: "SUNNY",
+    tagClass: "bg-dark-secondary/15 text-dark-secondary border-dark-secondary/30",
     desc: "Clear blue sky, green pipes",
   },
   midnight: {
     sky: "linear-gradient(180deg,#020617 0%,#1e1b4b 55%,#0c4a6e 100%)",
-    icon: "🌙",
     pipe: "linear-gradient(90deg,#0b132b,#22d3ee 55%,#0b132b)",
-    tag: "Night",
-    tagClass: "bg-indigo-400/20 text-indigo-200 border-indigo-300/40",
+    icon: "bedtime",
+    iconColor: "text-dark-secondary",
+    iconBorder: "border-dark-secondary/30",
+    tag: "NIGHT",
+    tagClass: "bg-dark-surface-container-highest text-dark-secondary border-dark-secondary/30",
     desc: "Starry night, neon pipes",
   },
   evening: {
     sky: "linear-gradient(180deg,#7c3aed 0%,#f43f5e 55%,#fb923c 100%)",
-    icon: "🌅",
     pipe: "linear-gradient(90deg,#4a0e2e,#f97316 55%,#4a0e2e)",
-    tag: "Sunset",
-    tagClass: "bg-orange-400/20 text-orange-200 border-orange-300/40",
+    icon: "wb_twilight",
+    iconColor: "text-gold-core",
+    iconBorder: "border-gold-core/30",
+    tag: "SUNSET",
+    tagClass: "bg-dark-primary-container/15 text-dark-primary border-gold-core/30",
     desc: "Golden sunset, fiery pipes",
   },
 };
@@ -73,45 +79,35 @@ export function WorldSelect({ selectedWorld, onSelect, onBack, totalCoins }) {
   }, [onBack]);
 
   return (
-    <ScreenContainer backgroundVariant="menu" className="relative">
-      <style>{`
-        @keyframes ws-rise { 0%{transform:translateY(20px);opacity:0} 100%{transform:translateY(0);opacity:1} }
-        @keyframes ws-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
-        @keyframes ws-pulse { 0%,100%{box-shadow:0 5px 0 rgba(2,6,23,.7),0 0 18px rgba(251,191,36,.35)} 50%{box-shadow:0 5px 0 rgba(2,6,23,.7),0 0 32px rgba(251,191,36,.8)} }
-        .ws-rise { animation: ws-rise .45s ease-out both; }
-        .ws-float { animation: ws-float 3s ease-in-out infinite; }
-        .ws-sel { animation: ws-pulse 2.2s ease-in-out infinite; }
-        .ws-card { transition: transform .08s, box-shadow .08s; }
-        .ws-card:not(:disabled):active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(2,6,23,.7); }
-        .ws-title { background: linear-gradient(180deg,#fff 0%,#fff3b0 45%,#fbbf24 100%); -webkit-background-clip:text; background-clip:text; color:transparent; filter: drop-shadow(0 3px 0 #b45309) drop-shadow(0 6px 10px rgba(0,0,0,.4)); }
-      `}</style>
-
+    <div className="sf-scroll relative h-dvh w-full bg-gradient-to-b from-dark-surface via-dark-surface-container-low to-dark-surface-container-lowest">
       {/* TOP BAR */}
       <button
         type="button"
         aria-label="Back"
         onClick={handleBack}
-        className="ws-card absolute left-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-slate-900/60 text-white shadow-[0_3px_0_rgba(2,6,23,0.6)] backdrop-blur-md"
+        className="specular-card absolute left-3 top-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-dark-surface-bright bg-dark-surface-container-high text-dark-on-surface transition-transform duration-100 active:scale-95"
       >
-        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
-        </svg>
+        <Icon name="arrow_back_ios_new" className="h-5 w-5" />
       </button>
       <CoinPill coins={totalCoins} />
 
-      <div className="mx-auto w-[92%] max-w-md select-none pt-10">
+      <div className="mx-auto flex w-full max-w-md select-none flex-col gap-5 px-4 pb-8 pt-[72px]">
         {/* TITLE */}
-        <div className="ws-rise mb-6 text-center">
-          <h1 className="ws-title text-4xl font-black uppercase tracking-wider">
-            Select World
+        <div className="sf-rise flex flex-col items-center gap-1 text-center">
+          <h1 className="font-grotesk text-display-md-mobile uppercase tracking-wide text-dark-primary">
+            SELECT WORLD
           </h1>
-          <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.3em] text-slate-400">
-            Pick your sky
-          </p>
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="h-0.5 w-4 rounded-full bg-gold-core/60" />
+            <p className="font-grotesk text-label-sm uppercase tracking-widest text-dark-on-surface-variant">
+              PICK YOUR SKY
+            </p>
+            <span aria-hidden="true" className="h-0.5 w-4 rounded-full bg-gold-core/60" />
+          </div>
         </div>
 
         {/* WORLD CARDS */}
-        <div className="space-y-5">
+        <main className="flex flex-col gap-4">
           {worlds.map((world, i) => {
             const isSelected = selectedWorld === world.id;
             const canAfford = totalCoins >= world.price;
@@ -125,81 +121,86 @@ export function WorldSelect({ selectedWorld, onSelect, onBack, totalCoins }) {
                 type="button"
                 disabled={cannotBuy}
                 onClick={() => handleSelect(world.id)}
-                style={{ animationDelay: `${100 + i * 90}ms` }}
-                className={`ws-card ws-rise relative block w-full overflow-hidden rounded-3xl border-2 text-left ${
+                style={{ animationDelay: `${80 + i * 80}ms` }}
+                className={`sf-rise block w-full overflow-hidden rounded-[20px] bg-dark-surface-container text-left transition-transform duration-100 enabled:active:scale-[0.98] ${
                   isSelected
-                    ? "ws-sel border-amber-300/80"
-                    : "border-white/15 shadow-[0_5px_0_rgba(2,6,23,0.7),0_12px_20px_rgba(0,0,0,0.3)]"
+                    ? "selected-glow border-2 border-gold-core"
+                    : "specular-card border border-dark-surface-bright"
                 } ${cannotBuy ? "opacity-70" : ""}`}
               >
                 {/* PREVIEW BANNER */}
-                <div
-                  className={`relative h-28 overflow-hidden ${locked ? "brightness-50 saturate-50" : ""}`}
-                  style={{ background: p.sky }}
-                >
-                  <span className="ws-float absolute right-6 top-3 text-5xl drop-shadow-[0_4px_10px_rgba(0,0,0,0.35)]">
-                    {p.icon}
-                  </span>
+                <div className="relative h-28 w-full overflow-hidden" style={{ background: p.sky }}>
                   {/* mini pipes */}
-                  <span
-                    className="absolute bottom-0 left-8 h-14 w-7 rounded-t-md border-x border-t border-black/30"
-                    style={{ background: p.pipe }}
-                  />
-                  <span
-                    className="absolute left-8 top-0 h-9 w-7 rounded-b-md border-x border-b border-black/30"
-                    style={{ background: p.pipe }}
-                  />
-                  <span
-                    className="absolute bottom-0 left-28 h-9 w-7 rounded-t-md border-x border-t border-black/30"
-                    style={{ background: p.pipe }}
-                  />
-                  <span
-                    className="absolute left-28 top-0 h-16 w-7 rounded-b-md border-x border-b border-black/30"
-                    style={{ background: p.pipe }}
-                  />
+                  <span className="absolute bottom-0 left-8 h-14 w-7 rounded-t-md border-x border-t border-black/30" style={{ background: p.pipe }} />
+                  <span className="absolute left-8 top-0 h-9 w-7 rounded-b-md border-x border-b border-black/30" style={{ background: p.pipe }} />
+                  <span className="absolute bottom-0 left-28 h-9 w-7 rounded-t-md border-x border-t border-black/30" style={{ background: p.pipe }} />
+                  <span className="absolute left-28 top-0 h-16 w-7 rounded-b-md border-x border-b border-black/30" style={{ background: p.pipe }} />
                   <span className="absolute inset-x-0 bottom-0 h-2 bg-black/35" />
-                </div>
-                {locked && (
-                  <span className="absolute inset-x-0 top-0 flex h-28 items-center justify-center text-4xl">
-                    🔒
+
+                  {locked ? (
+                    <div className="absolute inset-0 flex items-center justify-center bg-dark-surface-container-lowest/55">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-full border border-gold-core/40 bg-dark-surface-container/90 shadow-lg backdrop-blur-md">
+                        <Icon name="lock" fill className="h-6 w-6 text-dark-primary" />
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="absolute inset-0 bg-gradient-to-t from-dark-surface-container via-transparent to-transparent" />
+                  )}
+
+                  <span
+                    className={`absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border bg-dark-surface-container-lowest/85 shadow-md backdrop-blur-md ${p.iconBorder}`}
+                  >
+                    <Icon name={p.icon} fill className={`h-5 w-5 ${p.iconColor}`} />
                   </span>
-                )}
+                </div>
 
                 {/* INFO ROW */}
-                <div className="flex items-center gap-3 bg-gradient-to-b from-slate-800 to-slate-950 px-4 py-3">
-                  <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-3 p-4">
+                  <div className="flex min-w-0 flex-col items-start gap-1">
                     <span
-                      className={`inline-block rounded-full border px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-widest ${p.tagClass}`}
+                      className={`inline-flex items-center rounded-full border px-2 py-1 font-grotesk text-label-sm uppercase ${p.tagClass}`}
                     >
                       {p.tag}
                     </span>
-                    <h3 className="mt-1 truncate text-lg font-black text-white">
+                    <h2 className="max-w-full truncate font-grotesk text-headline-md text-dark-on-surface">
                       {world.name}
-                    </h3>
-                    <p className="truncate text-[11px] font-semibold text-slate-400">
+                    </h2>
+                    <p className="max-w-full truncate font-ubuntu text-body-sm text-dark-on-surface-variant">
                       {p.desc}
                     </p>
                   </div>
 
                   <div className="shrink-0">
                     {isSelected ? (
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-b from-yellow-300 to-amber-500 text-lg font-black text-amber-950 shadow-[0_3px_0_#92400e]">
-                        ✓
-                      </div>
+                      <span
+                        aria-label="Selected"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-dark-primary-container text-dark-on-primary-container shadow-md"
+                      >
+                        <Icon name="check" className="h-6 w-6" />
+                      </span>
                     ) : locked ? (
-                      <div
-                        className={`flex items-center gap-1 rounded-full border px-3 py-1.5 text-sm font-extrabold ${
-                          canAfford
-                            ? "border-amber-300/60 bg-amber-400/15 text-amber-300"
-                            : "border-red-400/40 bg-red-500/10 text-red-300"
+                      <span
+                        className={`inline-flex min-h-11 items-center gap-1 rounded-full border bg-dark-surface-container-high px-3 py-2 ${
+                          canAfford ? "border-gold-core/50" : "border-crimson-core/50"
                         }`}
                       >
-                        <span>🪙</span>
-                        <span className="tabular-nums">{world.price}</span>
-                      </div>
+                        <img
+                          src="/assets/images/coins/coin.png"
+                          alt=""
+                          draggable="false"
+                          className="h-5 w-5 object-contain"
+                        />
+                        <span
+                          className={`font-spacemono text-mono-md tabular-nums ${
+                            canAfford ? "text-dark-on-surface" : "text-crimson-core"
+                          }`}
+                        >
+                          {world.price}
+                        </span>
+                      </span>
                     ) : (
-                      <span className="rounded-full border border-emerald-300/40 bg-emerald-400/15 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
-                        Select
+                      <span className="inline-flex min-h-11 items-center justify-center rounded-full border border-dark-surface-bright bg-dark-surface-container-high px-3 py-2 font-grotesk text-label-sm uppercase tracking-wider text-dark-on-surface">
+                        SELECT
                       </span>
                     )}
                   </div>
@@ -207,12 +208,12 @@ export function WorldSelect({ selectedWorld, onSelect, onBack, totalCoins }) {
               </button>
             );
           })}
-        </div>
+        </main>
 
-        <p className="mt-6 text-center text-[11px] font-medium text-slate-500">
+        <p className="text-center font-ubuntu text-body-sm text-dark-on-surface-variant">
           Har world ka sky, pipes aur theme alag hai. Gameplay physics same rehti hai.
         </p>
       </div>
-    </ScreenContainer>
+    </div>
   );
 }

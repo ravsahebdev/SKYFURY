@@ -1,4 +1,9 @@
 @import "tailwindcss";
+@import "@fontsource/space-grotesk/latin-500.css";
+@import "@fontsource/space-grotesk/latin-700.css";
+@import "@fontsource/space-mono/latin-700.css";
+@import "@fontsource/ubuntu/latin-400.css";
+@import "@fontsource/ubuntu/latin-700.css";
 
 @theme {
   --color-primary: #6366f1;
@@ -7,6 +12,92 @@
   --color-accent: #f59e0b;
   --color-danger: #ef4444;
   --color-success: #22c55e;
+
+  /* ===== SKYFURY Aero-Forge palette (Stitch design) ===== */
+  --color-gold-core: #FFB800;
+  --color-cyan-core: #38BDF8;
+  --color-emerald-core: #10B981;
+  --color-crimson-core: #EF4444;
+  --color-light-primary: #7C5800;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-secondary: #00668A;
+  --color-dark-primary: #FFDCA1;
+  --color-dark-on-primary: #412D00;
+  --color-dark-primary-container: #FFB800;
+  --color-dark-on-primary-container: #271900;
+  --color-dark-secondary: #7BD0FF;
+  --color-dark-on-secondary: #00354A;
+  --color-dark-secondary-container: #00A6E0;
+  --color-dark-on-secondary-container: #001E2C;
+  --color-dark-tertiary: #6CF9BB;
+  --color-dark-error-container: #93000A;
+  --color-dark-on-error-container: #FFDAD6;
+  --color-dark-surface: #0E1323;
+  --color-dark-surface-bright: #34394A;
+  --color-dark-surface-container-lowest: #080D1D;
+  --color-dark-surface-container-low: #161B2B;
+  --color-dark-surface-container: #1A1F30;
+  --color-dark-surface-container-high: #25293A;
+  --color-dark-surface-container-highest: #2F3446;
+  --color-dark-on-surface: #DEE1F9;
+  --color-dark-on-surface-variant: #D5C4AB;
+  --color-dark-outline: #9E8F78;
+  --color-dark-outline-variant: #514532;
+
+  /* fonts: font-grotesk (titles), font-ubuntu (labels/body), font-spacemono (numbers) */
+  --font-grotesk: "Space Grotesk", system-ui, sans-serif;
+  --font-ubuntu: "Ubuntu", system-ui, sans-serif;
+  --font-spacemono: "Space Mono", ui-monospace, monospace;
+
+  /* text sizes (size / line-height / letter-spacing / weight) */
+  --text-display-lg-mobile: 32px;
+  --text-display-lg-mobile--line-height: 36px;
+  --text-display-lg-mobile--letter-spacing: -0.5px;
+  --text-display-lg-mobile--font-weight: 700;
+  --text-display-md-mobile: 28px;
+  --text-display-md-mobile--line-height: 32px;
+  --text-display-md-mobile--letter-spacing: -0.5px;
+  --text-display-md-mobile--font-weight: 700;
+  --text-headline-lg-mobile: 24px;
+  --text-headline-lg-mobile--line-height: 28px;
+  --text-headline-lg-mobile--letter-spacing: -0.25px;
+  --text-headline-lg-mobile--font-weight: 700;
+  --text-headline-md: 20px;
+  --text-headline-md--line-height: 24px;
+  --text-headline-md--letter-spacing: 0px;
+  --text-headline-md--font-weight: 700;
+  --text-title-lg: 18px;
+  --text-title-lg--line-height: 22px;
+  --text-title-lg--letter-spacing: 0.25px;
+  --text-title-lg--font-weight: 700;
+  --text-title-md: 16px;
+  --text-title-md--line-height: 22px;
+  --text-title-md--letter-spacing: 0px;
+  --text-title-md--font-weight: 700;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-md--letter-spacing: 0px;
+  --text-body-md--font-weight: 400;
+  --text-body-sm: 12px;
+  --text-body-sm--line-height: 16px;
+  --text-body-sm--letter-spacing: 0.1px;
+  --text-body-sm--font-weight: 400;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 18px;
+  --text-label-lg--letter-spacing: 0.75px;
+  --text-label-lg--font-weight: 700;
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 14px;
+  --text-label-sm--letter-spacing: 1px;
+  --text-label-sm--font-weight: 700;
+  --text-mono-lg: 28px;
+  --text-mono-lg--line-height: 32px;
+  --text-mono-lg--letter-spacing: -0.5px;
+  --text-mono-lg--font-weight: 700;
+  --text-mono-md: 15px;
+  --text-mono-md--line-height: 20px;
+  --text-mono-md--letter-spacing: 0px;
+  --text-mono-md--font-weight: 700;
 }
 
 @layer base {
@@ -145,4 +236,91 @@
     height: 0;
     display: none;
   }
+}
+
+/* ===== SKYFURY Aero-Forge shared look ===== */
+@utility specular-card {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 28px rgba(8, 13, 29, 0.5);
+}
+
+@utility selected-glow {
+  box-shadow: inset 0 1px 0 rgba(255, 220, 161, 0.3), 0 0 24px rgba(255, 184, 0, 0.16);
+}
+
+@utility gold-cta-shadow {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 14px 32px rgba(255, 184, 0, 0.38);
+}
+
+@utility hero-title-glow {
+  text-shadow: 0 4px 18px rgba(8, 13, 29, 0.75), 0 1px 0 rgba(255, 220, 161, 0.35);
+}
+
+/* scroll hota hai par scrollbar dikhta nahi (Bird / World / Settings pages) */
+@utility sf-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes sf-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -6px, 0); }
+}
+
+@keyframes sf-rise {
+  from { transform: translate3d(0, 18px, 0); opacity: 0; }
+  to { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+
+/* Shine: button par left se right, smooth, har 3 second me ek baar */
+@keyframes sf-shine {
+  0% { transform: translate3d(-100%, 0, 0); }
+  35%, 100% { transform: translate3d(100%, 0, 0); }
+}
+
+.sf-float { animation: sf-float 4s ease-in-out infinite; }
+.sf-rise { animation: sf-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.sf-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.5) 50%, transparent 62%);
+  transform: translate3d(-100%, 0, 0);
+  animation: sf-shine 3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* Volume slider (Settings) */
+.sf-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+  background: linear-gradient(to right, #ffb800 0%, #ffb800 var(--p), #2f3446 var(--p), #2f3446 100%);
+}
+.sf-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #ffb800;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.sf-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #ffb800;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
 }

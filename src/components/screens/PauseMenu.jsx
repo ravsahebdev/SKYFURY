@@ -1,10 +1,22 @@
 import { useCallback, useEffect } from 'react';
-import { ScreenContainer } from '../ui/ScreenContainer.jsx';
-import { Button } from '../ui/Button.jsx';
-import { Card } from '../ui/Card.jsx';
 import { Toggle } from '../ui/Toggle.jsx';
-import { StatRow } from '../ui/StatRow.jsx';
+import { Icon } from '../ui/Icon.jsx';
 import { audioManager } from '../../systems/audioManager.js';
+
+// Score / Coins / Lives wala chhota box
+function Stat({ label, children }) {
+  return (
+    <div className="flex flex-col items-center gap-1 rounded-[20px] border border-dark-surface-bright/80 bg-dark-surface-container-low p-3">
+      <span className="font-grotesk text-label-sm uppercase text-dark-on-surface-variant">
+        {label}
+      </span>
+      {children}
+    </div>
+  );
+}
+
+const SECONDARY_BTN =
+  'inline-flex min-h-11 items-center justify-center gap-1 rounded-[20px] border border-dark-surface-bright bg-dark-surface-container-high px-3 py-3 font-grotesk text-label-lg uppercase tracking-wider text-dark-on-surface transition-transform duration-100 hover:bg-dark-surface-container-highest active:translate-y-0.5';
 
 export function PauseMenu({
   score,
@@ -51,91 +63,123 @@ export function PauseMenu({
     audioManager.setMusicEnabled(enabled);
   }, []);
 
+  const heartCount = Math.max(maxLives || 1, 1);
+
   return (
-    <ScreenContainer backgroundVariant="menu" showBackground={false}>
-      <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 flex items-center justify-center px-4">
-        <Card variant="elevated" padding="xl" className="w-full max-w-md animate-slide-up">
-          <div className="text-center mb-8">
-            <div className="inline-block p-3 bg-gradient-to-br from-yellow-400/20 to-orange-500/20 rounded-xl border border-yellow-400/30 mb-4">
-              <svg className="w-8 h-8 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
+    <div className="sf-scroll relative h-dvh w-full bg-gradient-to-b from-dark-surface via-dark-surface-container-low to-dark-surface-container-lowest">
+      <div className="flex min-h-full w-full select-none items-center justify-center px-4 py-6">
+        <main className="sf-rise specular-card flex w-full max-w-md flex-col gap-[clamp(16px,3.2dvh,24px)] rounded-[28px] border border-dark-surface-bright bg-dark-surface-container/90 p-5 backdrop-blur-xl">
+          {/* HEADER */}
+          <header className="flex flex-col items-center gap-2 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-[20px] border border-gold-core/40 bg-dark-surface-container-high shadow-lg">
+              <Icon name="pause" fill className="h-7 w-7 text-gold-core" />
             </div>
-            <h2 className="text-2xl font-bold text-white">PAUSED</h2>
-            <p className="text-gray-400 mt-1">Game is paused</p>
-          </div>
+            <div className="flex flex-col gap-1">
+              <h1 className="font-grotesk text-headline-lg-mobile uppercase tracking-wide text-dark-on-surface">
+                PAUSED
+              </h1>
+              <p className="font-ubuntu text-body-sm text-dark-on-surface-variant">
+                Game is paused
+              </p>
+            </div>
+          </header>
 
-          <Card variant="glass" padding="md" className="mb-6 flex items-center justify-between">
-            <StatRow label="Score" value={score} variant="highlight" />
-            <StatRow label="Coins" value={runCoins} icon="💰" variant="highlight" />
-          </Card>
-
-          <Card variant="glass" padding="md" className="mb-6 flex items-center justify-center gap-4">
-            {Array.from({ length: maxLives }, (_, i) => (
-              <span
-                key={i}
-                className={`text-2xl transition-all duration-300 ${
-                  i < lives ? 'text-red-400 drop-shadow-[0_0_8px_rgba(239,68,68,0.6)]' : 'text-gray-600'
-                }`}
-                aria-hidden="true"
-              >
-                ♥
+          {/* RUN STATS */}
+          <section aria-label="Current run stats" className="grid grid-cols-3 gap-2">
+            <Stat label="SCORE">
+              <span className="font-spacemono text-title-lg tabular-nums text-dark-primary">
+                {score}
               </span>
-            ))}
-          </Card>
+            </Stat>
 
-          <div className="space-y-3 mb-6">
-            <Button
+            <Stat label="COINS">
+              <div className="flex items-center gap-1">
+                <img
+                  src="/assets/images/coins/coin.png"
+                  alt=""
+                  draggable="false"
+                  className="h-4 w-4 object-contain"
+                />
+                <span className="font-spacemono text-title-lg tabular-nums text-dark-primary">
+                  {runCoins}
+                </span>
+              </div>
+            </Stat>
+
+            <Stat label="LIVES">
+              <div className="flex items-center gap-0.5" aria-label={`${lives} lives remaining`}>
+                {Array.from({ length: heartCount }, (_, i) => (
+                  <Icon
+                    key={i}
+                    name="favorite"
+                    fill
+                    className={`h-[22px] w-[22px] ${
+                      i < lives ? 'text-crimson-core' : 'text-dark-outline-variant'
+                    }`}
+                  />
+                ))}
+              </div>
+            </Stat>
+          </section>
+
+          {/* ACTIONS */}
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
               onClick={handleResume}
-              size="lg"
-              className="w-full"
+              className="sf-shine relative inline-flex min-h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-[20px] border-b-4 border-light-primary bg-gradient-to-b from-gold-core to-dark-primary-container px-5 py-3 font-grotesk text-label-lg uppercase tracking-wider text-dark-on-primary-container shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_10px_rgba(255,184,0,0.12)] transition-transform duration-100 hover:brightness-105 active:translate-y-0.5"
             >
-              <span className="text-xl">▶</span>
-              <span>RESUME</span>
-            </Button>
+              <Icon name="play_arrow" fill className="relative z-10 h-6 w-6" />
+              <span className="relative z-10">RESUME</span>
+            </button>
 
-            <Button
-              onClick={handleRestart}
-              variant="secondary"
-              size="lg"
-              className="w-full"
-            >
-              <span className="text-xl">↻</span>
-              <span>RESTART</span>
-            </Button>
-
-            <Button
-              onClick={handleHome}
-              variant="ghost"
-              size="lg"
-              className="w-full"
-            >
-              <span className="text-xl">🏠</span>
-              <span>HOME</span>
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={handleRestart} className={SECONDARY_BTN}>
+                <Icon name="refresh" className="h-5 w-5 text-dark-secondary" />
+                RESTART
+              </button>
+              <button type="button" onClick={handleHome} className={SECONDARY_BTN}>
+                <Icon name="home" className="h-5 w-5 text-dark-secondary" />
+                HOME
+              </button>
+            </div>
           </div>
 
-          <Card variant="outlined" padding="md" className="space-y-4">
-            <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">AUDIO</h3>
-            <div className="flex items-center justify-between">
-              <span className="text-gray-400">Sound Effects</span>
+          {/* AUDIO */}
+          <section
+            aria-label="Audio settings"
+            className="flex flex-col gap-4 rounded-[20px] border border-dark-surface-bright/80 bg-dark-surface-container-low p-4"
+          >
+            <h2 className="font-grotesk text-label-sm uppercase tracking-widest text-dark-on-surface-variant">
+              AUDIO
+            </h2>
+
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Icon name="volume_up" className="h-5 w-5 text-dark-secondary" />
+                <span className="font-ubuntu text-body-md text-dark-on-surface">Sound Effects</span>
+              </div>
               <Toggle
                 checked={soundEnabled}
                 onChange={handleSoundToggle}
                 aria-label="Toggle sound effects"
               />
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-gray-400">Music</span>
+
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Icon name="music_note" className="h-5 w-5 text-dark-secondary" />
+                <span className="font-ubuntu text-body-md text-dark-on-surface">Music</span>
+              </div>
               <Toggle
                 checked={musicEnabled}
                 onChange={handleMusicToggle}
                 aria-label="Toggle background music"
               />
             </div>
-          </Card>
-        </Card>
+          </section>
+        </main>
       </div>
-    </ScreenContainer>
+    </div>
   );
 }

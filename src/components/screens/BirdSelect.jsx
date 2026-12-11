@@ -1,26 +1,26 @@
 import { useCallback, useMemo } from "react";
-import { ScreenContainer } from "../ui/ScreenContainer.jsx";
 import { persistence } from "../../store/persistence.js";
 import { GAME_CONFIG } from "../../config/gameConfig.js";
 import { audioManager } from "../../systems/audioManager.js";
 import { CoinPill } from "../ui/CoinPill.jsx";
+import { Icon } from "../ui/Icon.jsx";
 
-// Har bird ka apna rang (border / tag)
+// Har bird ka apna badge rang aur image ka border
 const TIERS = {
   classic: {
-    tag: "Classic",
-    tagClass: "bg-slate-500/30 text-slate-200 border-slate-300/30",
-    ring: "from-slate-300 to-slate-500",
+    tag: "CLASSIC",
+    tagClass: "bg-dark-primary-container/15 text-dark-primary border-gold-core/30",
+    thumb: "border-gold-core/60 shadow-lg",
   },
   premium: {
-    tag: "Premium",
-    tagClass: "bg-cyan-400/20 text-cyan-200 border-cyan-300/40",
-    ring: "from-cyan-300 to-indigo-500",
+    tag: "PREMIUM",
+    tagClass: "bg-dark-secondary/15 text-dark-secondary border-dark-secondary/30",
+    thumb: "border-dark-secondary/40",
   },
   legendary: {
-    tag: "Legendary",
-    tagClass: "bg-amber-400/20 text-amber-200 border-amber-300/50",
-    ring: "from-yellow-200 via-amber-400 to-orange-600",
+    tag: "LEGENDARY",
+    tagClass: "bg-dark-primary-container/15 text-dark-primary border-gold-core/30",
+    thumb: "border-gold-core/40",
   },
 };
 
@@ -61,45 +61,35 @@ export function BirdSelect({ selectedBird, onSelect, onBack, totalCoins }) {
   }, [onBack]);
 
   return (
-    <ScreenContainer backgroundVariant="menu" className="relative">
-      <style>{`
-        @keyframes bs-rise { 0%{transform:translateY(20px);opacity:0} 100%{transform:translateY(0);opacity:1} }
-        @keyframes bs-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
-        @keyframes bs-pulse { 0%,100%{box-shadow:0 5px 0 rgba(2,6,23,.7),0 0 18px rgba(251,191,36,.35)} 50%{box-shadow:0 5px 0 rgba(2,6,23,.7),0 0 32px rgba(251,191,36,.8)} }
-        .bs-rise { animation: bs-rise .45s ease-out both; }
-        .bs-float { animation: bs-float 2.8s ease-in-out infinite; }
-        .bs-sel { animation: bs-pulse 2.2s ease-in-out infinite; }
-        .bs-card { transition: transform .08s, box-shadow .08s; }
-        .bs-card:not(:disabled):active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(2,6,23,.7); }
-        .bs-title { background: linear-gradient(180deg,#fff 0%,#fff3b0 45%,#fbbf24 100%); -webkit-background-clip:text; background-clip:text; color:transparent; filter: drop-shadow(0 3px 0 #b45309) drop-shadow(0 6px 10px rgba(0,0,0,.4)); }
-      `}</style>
-
+    <div className="sf-scroll relative h-dvh w-full bg-gradient-to-b from-dark-surface via-dark-surface-container-low to-dark-surface-container-lowest">
       {/* TOP BAR */}
       <button
         type="button"
         aria-label="Back"
         onClick={handleBack}
-        className="bs-card absolute left-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-slate-900/60 text-white shadow-[0_3px_0_rgba(2,6,23,0.6)] backdrop-blur-md"
+        className="specular-card absolute left-3 top-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-dark-surface-bright bg-dark-surface-container-high text-dark-on-surface transition-transform duration-100 active:scale-95"
       >
-        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
-        </svg>
+        <Icon name="arrow_back_ios_new" className="h-5 w-5" />
       </button>
       <CoinPill coins={totalCoins} />
 
-      <div className="mx-auto w-[92%] max-w-md select-none pt-10">
+      <div className="mx-auto flex w-full max-w-md select-none flex-col gap-5 px-4 pb-8 pt-[72px]">
         {/* TITLE */}
-        <div className="bs-rise mb-6 text-center">
-          <h1 className="bs-title text-4xl font-black uppercase tracking-wider">
-            Select Bird
+        <div className="sf-rise flex flex-col items-center gap-1 text-center">
+          <h1 className="font-grotesk text-display-md-mobile uppercase tracking-wide text-dark-primary">
+            SELECT BIRD
           </h1>
-          <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.3em] text-slate-400">
-            Choose your fighter
-          </p>
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="h-0.5 w-4 rounded-full bg-gold-core/60" />
+            <p className="font-grotesk text-label-sm uppercase tracking-widest text-dark-on-surface-variant">
+              CHOOSE YOUR FIGHTER
+            </p>
+            <span aria-hidden="true" className="h-0.5 w-4 rounded-full bg-gold-core/60" />
+          </div>
         </div>
 
         {/* BIRD CARDS */}
-        <div className="space-y-4">
+        <section aria-label="Fighter roster" className="flex flex-col gap-3">
           {birds.map((bird, i) => {
             const isSelected = selectedBird === bird.id;
             const canAfford = totalCoins >= bird.price;
@@ -113,78 +103,98 @@ export function BirdSelect({ selectedBird, onSelect, onBack, totalCoins }) {
                 type="button"
                 disabled={cannotBuy}
                 onClick={() => handleSelect(bird.id)}
-                style={{ animationDelay: `${100 + i * 90}ms` }}
-                className={`bs-card bs-rise relative flex w-full items-center gap-3 rounded-3xl border-2 p-3 text-left backdrop-blur-md ${
+                style={{ animationDelay: `${80 + i * 80}ms` }}
+                className={`sf-rise flex w-full items-center justify-between gap-3 rounded-[20px] bg-dark-surface-container p-4 text-left transition-transform duration-100 enabled:active:scale-[0.98] ${
                   isSelected
-                    ? "bs-sel border-amber-300/80 bg-gradient-to-b from-slate-700/95 to-slate-900"
-                    : "border-white/15 bg-gradient-to-b from-slate-800/90 to-slate-950/95 shadow-[0_5px_0_rgba(2,6,23,0.7),0_12px_20px_rgba(0,0,0,0.3)]"
-                } ${cannotBuy ? "opacity-60" : ""}`}
+                    ? "selected-glow border-2 border-gold-core"
+                    : "specular-card border border-dark-surface-bright"
+                } ${cannotBuy ? "opacity-70" : ""}`}
               >
-                {/* Sprite frame */}
-                <div className={`shrink-0 rounded-2xl bg-gradient-to-br p-[2px] ${tier.ring}`}>
-                  <div className="relative flex h-20 w-20 items-center justify-center rounded-[14px] bg-slate-900">
+                <div className="flex min-w-0 items-center gap-4">
+                  {/* Bird image */}
+                  <div
+                    className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-[20px] border bg-dark-surface-container-lowest ${tier.thumb}`}
+                  >
                     <img
                       src={`/assets/images/birds/${bird.id}/bird_${bird.id}_1.png`}
                       alt={`${bird.name} bird`}
                       draggable="false"
-                      className={`h-16 w-16 object-contain ${
-                        locked ? "brightness-50 grayscale" : isSelected ? "bs-float" : ""
+                      className={`h-full w-full object-contain p-2 ${
+                        locked ? "opacity-55 brightness-50 grayscale" : ""
                       }`}
                     />
                     {locked && (
-                      <span className="absolute inset-0 flex items-center justify-center text-2xl">🔒</span>
+                      <span className="absolute inset-0 flex items-center justify-center bg-dark-surface-container-lowest/45">
+                        <Icon name="lock" fill className="h-6 w-6 text-dark-primary" />
+                      </span>
                     )}
                   </div>
-                </div>
 
-                {/* Info */}
-                <div className="min-w-0 flex-1">
-                  <span
-                    className={`inline-block rounded-full border px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-widest ${tier.tagClass}`}
-                  >
-                    {tier.tag}
-                  </span>
-                  <h3 className="mt-1 truncate text-lg font-black text-white">{bird.name}</h3>
-                  <p className="text-sm font-bold tracking-widest text-red-400">
-                    {"♥".repeat(bird.lives || 1)}
-                    <span className="ml-2 text-[11px] font-semibold tracking-normal text-slate-400">
-                      {bird.lives} {bird.lives === 1 ? "Life" : "Lives"}
+                  {/* Info */}
+                  <div className="flex min-w-0 flex-col items-start gap-1">
+                    <span
+                      className={`inline-flex items-center rounded-full border px-2 py-1 font-grotesk text-label-sm uppercase ${tier.tagClass}`}
+                    >
+                      {tier.tag}
                     </span>
-                  </p>
+                    <h2 className="max-w-full truncate font-grotesk text-headline-md text-dark-on-surface">
+                      {bird.name}
+                    </h2>
+                    <div className="flex items-center gap-1">
+                      {Array.from({ length: bird.lives || 1 }, (_, idx) => (
+                        <Icon key={idx} name="favorite" fill className="h-3.5 w-3.5 text-crimson-core" />
+                      ))}
+                      <span className="font-ubuntu text-body-sm text-dark-on-surface-variant">
+                        {bird.lives} {bird.lives === 1 ? "Life" : "Lives"}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Status */}
                 <div className="shrink-0">
                   {isSelected ? (
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-b from-yellow-300 to-amber-500 text-lg font-black text-amber-950 shadow-[0_3px_0_#92400e]">
-                      ✓
-                    </div>
+                    <span
+                      aria-label="Selected"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-dark-primary-container text-dark-on-primary-container shadow-md"
+                    >
+                      <Icon name="check" className="h-6 w-6" />
+                    </span>
                   ) : locked ? (
-                    <div
-                      className={`flex items-center gap-1 rounded-full border px-3 py-1.5 text-sm font-extrabold ${
-                        canAfford
-                          ? "border-amber-300/60 bg-amber-400/15 text-amber-300"
-                          : "border-red-400/40 bg-red-500/10 text-red-300"
+                    <span
+                      className={`inline-flex min-h-11 items-center gap-1 rounded-full border bg-dark-surface-container-high px-3 py-2 ${
+                        canAfford ? "border-gold-core/50" : "border-crimson-core/50"
                       }`}
                     >
-                      <span>🪙</span>
-                      <span className="tabular-nums">{bird.price}</span>
-                    </div>
+                      <img
+                        src="/assets/images/coins/coin.png"
+                        alt=""
+                        draggable="false"
+                        className="h-5 w-5 object-contain"
+                      />
+                      <span
+                        className={`font-spacemono text-mono-md tabular-nums ${
+                          canAfford ? "text-dark-on-surface" : "text-crimson-core"
+                        }`}
+                      >
+                        {bird.price}
+                      </span>
+                    </span>
                   ) : (
-                    <span className="rounded-full border border-emerald-300/40 bg-emerald-400/15 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
-                      Select
+                    <span className="inline-flex min-h-11 items-center justify-center rounded-full border border-dark-surface-bright bg-dark-surface-container-high px-3 py-2 font-grotesk text-label-sm uppercase tracking-wider text-dark-on-surface">
+                      SELECT
                     </span>
                   )}
                 </div>
               </button>
             );
           })}
-        </div>
+        </section>
 
-        <p className="mt-6 text-center text-[11px] font-medium text-slate-500">
+        <p className="text-center font-ubuntu text-body-sm text-dark-on-surface-variant">
           Sab birds ki speed, gravity aur flap same hai. Sirf lives alag hain.
         </p>
       </div>
-    </ScreenContainer>
+    </div>
   );
 }
