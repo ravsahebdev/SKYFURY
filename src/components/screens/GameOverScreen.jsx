@@ -113,7 +113,7 @@ export function GameOverScreen({
       `}</style>
 
       <CoinPill coins={totalCoins} />
-      <div className="w-full max-w-md mx-auto h-screen  pt-[20vh] text-center select-none">
+      <div className="w-full max-w-md mx-auto h-screen  pt-[10vh] text-center select-none">
         {/* HERO */}
         {isNewBest ? (
           <div className="mb-1">
@@ -146,7 +146,7 @@ export function GameOverScreen({
         )}
 
         {/* STARS */}
-        <div className="mt-3 mb-4 flex items-end justify-center gap-2">
+        <div className="mt-3 mb-7 flex items-end justify-center gap-2">
           <Star filled={stars >= 1} index={0} />
           <span className="-mb-2">
             <Star filled={stars >= 2} index={1} />
