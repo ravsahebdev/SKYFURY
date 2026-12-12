@@ -5,9 +5,9 @@ export const GAME_CONFIG = {
   },
 
   physics: {
-    gravity: 1100,        // pehle 1400 — kam = bird dheere girti hai
-    flapStrength: -460,   // pehle -520 — hop ki unchai pehle jitni hi rahe
-    maxFallSpeed: 600,    // pehle 800 — girne ki max speed
+    gravity: 1230,        // niche girne ki acceleration
+    flapStrength: -370,   // tap par upar jaane ki speed
+    maxFallSpeed: 410,    // girne ki max speed
     horizontalSpeed: 180,
   },
 
