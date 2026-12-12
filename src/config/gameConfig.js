@@ -5,7 +5,7 @@ export const GAME_CONFIG = {
   },
 
   physics: {
-    gravity: 1000,         // pehle 1230
+    gravity: 1100,         // pehle 1230
     flapStrength: -350,   // pehle -370
     maxFallSpeed: 340,    // pehle 410
     horizontalSpeed: 180,
