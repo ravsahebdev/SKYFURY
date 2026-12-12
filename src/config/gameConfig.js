@@ -6,6 +6,7 @@ export const GAME_CONFIG = {
 
   physics: {
     gravity: 1025,        // pehle 1230
+    gravity: 0,
     flapStrength: -360,
     maxFallSpeed: 340,    // pehle 410
     horizontalSpeed: 180,
@@ -223,19 +224,19 @@ export const GAME_CONFIG = {
     worlds: {
       morning: {
         background: 'sky_morning',
-        layers: ['sky_morning'],
+        layers: ['sky_morning', 'mountains_far.webp', 'ground.webp'],
         extension: 'png',
         path: '/assets/images/worlds/morning/',
       },
       midnight: {
         background: 'sky_midnight',
-        layers: ['sky_midnight'],
+        layers: ['sky_midnight', 'mountains_far.webp', 'ground.webp'],
         extension: 'png',
         path: '/assets/images/worlds/midnight/',
       },
       evening: {
         background: 'sky_evening',
-        layers: ['sky_evening'],
+        layers: ['sky_evening', 'mountains_far.webp', 'ground.webp'],
         extension: 'png',
         path: '/assets/images/worlds/evening/',
       },

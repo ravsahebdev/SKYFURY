@@ -421,9 +421,12 @@ class AssetRegistry {
         () => this._createWorldPlaceholder('sky', worldId)));
 
       for (const layer of worldConfig.layers) {
-        const layerKey = layer.replace(/\.$/, '');
+        const dot = layer.lastIndexOf('.');
+        const hasExt = dot > 0 && dot < layer.length - 1;
+        const layerKey = hasExt ? layer.slice(0, dot) : layer.replace(/\.$/, '');
+        const layerExt = hasExt ? layer.slice(dot + 1) : worldConfig.extension;
         const key = `world_${worldId}_${layerKey}`;
-        const src = `${worldConfig.path}${layerKey}.${worldConfig.extension}`;
+        const src = `${worldConfig.path}${layerKey}.${layerExt}`;
         this.totalAssets++;
         promises.push(this.loadImage(key, src, () => this._createWorldPlaceholder(layerKey, worldId)));
       }

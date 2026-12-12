@@ -1,6 +1,147 @@
 import { GAME_CONFIG } from '../config/gameConfig.js';
 import { assetRegistry } from '../utils/assetRegistry.js';
 
+// Jin worlds ki asli tasveerein (AI art) hain, unki settings yaha hain.
+//   speed        : pipes ki speed ka kitna hissa (1 = pipes jitni tez, 0.12 = bahut dheere)
+//   scale        : tasveer kitni badi dikhe (0.5 = aadhi)
+//   anchorBottom : tasveer ka neeche ka hissa zameen ke andar kitna chhupe (px)
+//   hide         : purani banawati (triangle wali) layers jo is world me nahi chahiye
+const WORLD_ART = {
+  morning: {
+    mountains_far: { speed: 0.12, scale: 0.85, anchorBottom: 28 },
+    ground: { speed: 1, scale: 0.5 },
+    hide: ['mountains_near', 'trees_far', 'trees_near'],
+  },
+  midnight: {
+    mountains_far: { speed: 0.15, scale: 0.5, anchorBottom: 20 },
+    ground: { speed: 1, scale: 0.5 },
+    hide: ['mountains_near', 'trees_far', 'trees_near'],
+  },
+  evening: {
+    mountains_far: { speed: 0.15, scale: 0.7, anchorBottom: 20 },
+    ground: { speed: 1, scale: 0.45 },
+    hide: ['mountains_near', 'trees_far', 'trees_near'],
+  },
+};
+
+
+// ---------- Asli jaisa Sun / Moon (weather app wali animation) ----------
+// Sun  : glow saans leta hai (scale 1 -> 1.07, 7s) + kiranen 25s me ek chakkar ghoomti hain
+// Moon : 2.8s me upar-neeche tairta hai + halki saans + do chhote tare jhilmilate hain
+const SUN_LOOKS = {
+  morning: { glow: '255,190,0', core: ['#FFFBE0', '#FFE066', '#FFB800', '#FF9500'], ray: ['#FFE27A', '#FFA800'] },
+  evening: { glow: '255,110,20', core: ['#FFF1C2', '#FFC24A', '#FF7A18', '#E8450C'], ray: ['#FFB347', '#FF6A00'] },
+};
+
+function makeCanvas(size) {
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  return c;
+}
+
+function buildSunSprites(look) {
+  const S = 512, C = S / 2;
+  // 1) glow: bada narm chamak wala gola
+  const glow = makeCanvas(S);
+  let g = glow.getContext('2d');
+  let gr = g.createRadialGradient(C, C, 0, C, C, C);
+  gr.addColorStop(0, `rgba(${look.glow},0.80)`);
+  gr.addColorStop(0.25, `rgba(${look.glow},0.45)`);
+  gr.addColorStop(0.55, `rgba(${look.glow},0.12)`);
+  gr.addColorStop(1, `rgba(${look.glow},0)`);
+  g.fillStyle = gr;
+  g.fillRect(0, 0, S, S);
+
+  // 2) rays: 16 patli kiranen (lambi/chhoti baari-baari)
+  const rays = makeCanvas(S);
+  g = rays.getContext('2d');
+  g.translate(C, C);
+  const n = 16;
+  for (let i = 0; i < n; i++) {
+    const long = i % 2 === 0;
+    const inner = 60, outer = long ? 180 : 130, half = long ? 0.085 : 0.07;
+    const a = (i / n) * Math.PI * 2;
+    g.save();
+    g.rotate(a);
+    const lg = g.createLinearGradient(inner, 0, outer, 0);
+    lg.addColorStop(0, look.ray[1]);
+    lg.addColorStop(1, 'rgba(255,200,60,0)');
+    g.fillStyle = lg;
+    g.beginPath();
+    g.moveTo(inner, -inner * half);
+    g.lineTo(outer, 0);
+    g.lineTo(inner, inner * half);
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+
+  // 3) core: sooraj ki gend (beech chamkila, kinare gehre)
+  const core = makeCanvas(S);
+  g = core.getContext('2d');
+  gr = g.createRadialGradient(C - 14, C - 16, 4, C, C, 92);
+  gr.addColorStop(0, look.core[0]);
+  gr.addColorStop(0.35, look.core[1]);
+  gr.addColorStop(0.8, look.core[2]);
+  gr.addColorStop(1, look.core[3]);
+  g.fillStyle = gr;
+  g.beginPath();
+  g.arc(C, C, 88, 0, Math.PI * 2);
+  g.fill();
+  // kinare par halki narm line
+  g.strokeStyle = 'rgba(255,240,190,0.55)';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.arc(C, C, 86, 0, Math.PI * 2);
+  g.stroke();
+  return { glow, rays, core, S };
+}
+
+function buildMoonSprites() {
+  const S = 384, C = S / 2;
+  const glow = makeCanvas(S);
+  let g = glow.getContext('2d');
+  let gr = g.createRadialGradient(C, C, 0, C, C, C);
+  gr.addColorStop(0, 'rgba(168,186,255,0.85)');
+  gr.addColorStop(0.3, 'rgba(143,168,255,0.38)');
+  gr.addColorStop(0.65, 'rgba(143,168,255,0.1)');
+  gr.addColorStop(1, 'rgba(143,168,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, S, S);
+
+  const body = makeCanvas(S);
+  g = body.getContext('2d');
+  const R = 84;
+  gr = g.createRadialGradient(C - 22, C - 24, 6, C, C, R);
+  gr.addColorStop(0, '#FFFFF4');
+  gr.addColorStop(0.55, '#F2EFD8');
+  gr.addColorStop(1, '#CFCDB8');
+  g.fillStyle = gr;
+  g.beginPath();
+  g.arc(C, C, R, 0, Math.PI * 2);
+  g.fill();
+  // craters (halke gol dhabbe)
+  g.save();
+  g.beginPath();
+  g.arc(C, C, R, 0, Math.PI * 2);
+  g.clip();
+  const craters = [[-30, -22, 17], [26, -34, 11], [34, 14, 21], [-12, 34, 13], [-44, 18, 9], [8, -2, 8]];
+  for (const [dx, dy, r] of craters) {
+    const cg = g.createRadialGradient(C + dx - r * 0.25, C + dy - r * 0.25, 1, C + dx, C + dy, r);
+    cg.addColorStop(0, 'rgba(160,158,140,0.55)');
+    cg.addColorStop(1, 'rgba(160,158,140,0.12)');
+    g.fillStyle = cg;
+    g.beginPath();
+    g.arc(C + dx, C + dy, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.restore();
+  return { glow, body, S };
+}
+
+const _celestialCache = {};
+
 export class Environment {
   constructor(worldId) {
     this.worldId = worldId;
@@ -31,9 +172,13 @@ export class Environment {
       { key: 'ground', speed: 1, y: 0.95, scale: 1, type: 'ground', repeat: true },
     ];
 
-    for (const config of layerConfigs) {
-      if (config.condition === false) continue;
-      
+    const art = WORLD_ART[this.worldId];
+
+    for (const baseConfig of layerConfigs) {
+      if (baseConfig.condition === false) continue;
+      if (art?.hide?.includes(baseConfig.key)) continue;
+      const config = { ...baseConfig, ...(art?.[baseConfig.key] || {}) };
+
       let img = null;
       if (config.key !== 'sky') {
         const imgKey = `world_${this.worldId}_${config.key}`;
@@ -60,7 +205,13 @@ export class Environment {
     const img = layer.image;
     const w = img?.naturalWidth || img?.width || 0;
     const h = img?.naturalHeight || img?.height || 0;
-    return { w: w * layer.scale, h: h * layer.scale };
+    // poore pixel me round: tile ki chaudai decimal ho to jod par tile hilte (vibrate) dikhte hain
+    return { w: Math.round(w * layer.scale), h: Math.round(h * layer.scale) };
+  }
+
+  _groundHeight() {
+    const ground = this.layers.find((l) => l.type === 'ground');
+    return ground ? (this._getLayerSize(ground).h || 60) : 60;
   }
 
   _createPlaceholder(key, worldId) {
@@ -289,11 +440,66 @@ export class Environment {
     this._renderLayerTypes(ctx, canvasWidth, canvasHeight, ['ground']);
   }
 
+  // Sun / Moon ko animation ke saath seedha canvas par banata hai (image ki zarurat nahi)
+  _drawCelestial(ctx, layer, canvasWidth, canvasHeight) {
+    const t = performance.now() / 1000;
+    const cx = canvasWidth * 0.82;
+    const cy = canvasHeight * 0.12 + 40;
+    const isSun = layer.key === 'sun';
+
+    if (isSun) {
+      const key = `sun_${this.worldId}`;
+      const sp = (_celestialCache[key] ||= buildSunSprites(SUN_LOOKS[this.worldId] || SUN_LOOKS.morning));
+      const k = 0.37; // sooraj ka size: bada karna ho to badhao (core ~65px)
+      const breath = 1 + 0.07 * (0.5 - 0.5 * Math.cos((t / 7) * Math.PI * 2));
+      const full = sp.S * k * breath;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.drawImage(sp.glow, -full * 0.9, -full * 0.9, full * 1.8, full * 1.8);
+      ctx.rotate((t / 25) * Math.PI * 2);
+      ctx.drawImage(sp.rays, -full / 2, -full / 2, full, full);
+      ctx.rotate(-(t / 25) * Math.PI * 2);
+      ctx.drawImage(sp.core, -full / 2, -full / 2, full, full);
+      ctx.restore();
+    } else {
+      const sp = (_celestialCache.moon ||= buildMoonSprites());
+      const phase = (t % 2.8) / 2.8;
+      const wave = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2); // 0 -> 1 -> 0
+      const k = 0.34; // chaand ka size (~57px)
+      const full = sp.S * k * (1 + 0.05 * wave);
+      const my = cy - 5 * wave;
+      ctx.save();
+      ctx.translate(cx, my);
+      ctx.globalAlpha = 0.75 + 0.25 * wave;
+      ctx.drawImage(sp.glow, -full * 0.85, -full * 0.85, full * 1.7, full * 1.7);
+      ctx.globalAlpha = 1;
+      ctx.drawImage(sp.body, -full / 2, -full / 2, full, full);
+      ctx.restore();
+      // do chhote tare (1.6s me jhilmil)
+      const stars = [[-38, -32, 0.2], [36, -24, 0.8]];
+      ctx.save();
+      ctx.fillStyle = '#fff';
+      for (const [dx, dy, delay] of stars) {
+        const p = (((t + delay) % 3.2) / 1.6);
+        const w = p <= 1 ? p : 2 - p; // alternate
+        ctx.globalAlpha = 0.4 + 0.6 * w;
+        ctx.beginPath();
+        ctx.arc(cx + dx, cy + dy, 1.6 * (0.7 + 0.3 * w), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
   _renderLayerTypes(ctx, canvasWidth, canvasHeight, types) {
     for (const type of types) {
       const layersOfType = this.layers.filter(l => l.type === type);
       
       for (const layer of layersOfType) {
+        if (layer.type === 'celestial') {
+          this._drawCelestial(ctx, layer, canvasWidth, canvasHeight);
+          continue;
+        }
         if (!layer.image) continue;
 
         const { w: scaledWidth, h: scaledHeight } = this._getLayerSize(layer);
@@ -307,9 +513,14 @@ export class Environment {
           continue;
         }
         ctx.save();
+        // asli tasveerein smooth dikhni chahiye (engine ne smoothing band rakhi hai)
+        ctx.imageSmoothingEnabled = true;
         let y = canvasHeight * layer.y + (layer.yOffset || 0) - scaledHeight / 2;
         if (layer.type === 'ground') {
           y = canvasHeight - scaledHeight;
+        } else if (layer.anchorBottom !== undefined) {
+          // pahad zameen ke upar khade hon, neeche ka hissa zameen ke peeche chhupa
+          y = canvasHeight - this._groundHeight() + layer.anchorBottom - scaledHeight;
         }
         
         if (layer.type === 'sky') {
@@ -319,11 +530,16 @@ export class Environment {
           ctx.drawImage(layer.image, x, y, scaledWidth, scaledHeight);
         } else if (layer.repeat) {
           const count = Math.min(Math.ceil(canvasWidth / scaledWidth) + 2, 100);
-          const startX = layer.x % scaledWidth;
+          // pehla tile poore pixel par, baaki uske baad ek-ek poori chaudai par.
+          // Isse tiles ke beech ka jod hamesha ek jaisa rehta hai, hilta nahi.
+          const startX = Math.round(layer.x % scaledWidth);
           
           for (let i = -1; i < count; i++) {
             const x = startX + i * scaledWidth;
-            ctx.drawImage(layer.image, x, y, scaledWidth, scaledHeight);
+            // jo tile screen ke bahar hai use draw hi nahi karte (lag kam)
+            if (x > canvasWidth || x + scaledWidth < 0) continue;
+            // +1 width: do tiles ke beech baarik line na dikhe
+            ctx.drawImage(layer.image, x, Math.round(y), scaledWidth + 1, scaledHeight);
           }
         } else {
           const x = canvasWidth / 2 - scaledWidth / 2 + layer.x;

@@ -100,14 +100,14 @@ export function GameplayScreen({
           style={{ paddingTop: "max(1rem, env(safe-area-inset-top))" }}
         >
           {/* Coins (is run me kamaye) */}
-          <div className="rounded-full bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-700 p-[1.5px] shadow-[0_4px_14px_rgba(0,0,0,0.45)]">
-            <div className="flex items-center gap-2 rounded-full bg-gradient-to-b from-slate-800/95 to-slate-950/95 py-1.5 pl-2.5 pr-4 backdrop-blur-md">
+          <div className="rounded-full bg-linear-to-b from-yellow-200 via-amber-400 to-amber-700 p-[1.5px] shadow-[0_4px_14px_rgba(0,0,0,0.45)]">
+            <div className="flex items-center gap-2 rounded-full bg-linear-to-b from-slate-800/95 to-slate-950/95 py-1.5 pl-2.5 pr-4">
               <span className="text-lg leading-none drop-shadow-[0_0_6px_rgba(251,191,36,0.7)]">
                 🪙
               </span>
               <span
                 key={runCoins}
-                className="gp-coin-pop bg-gradient-to-b from-yellow-100 to-amber-400 bg-clip-text text-base font-extrabold tabular-nums text-transparent"
+                className="gp-coin-pop bg-linear-to-b from-yellow-100 to-amber-400 bg-clip-text text-base font-extrabold tabular-nums text-transparent"
               >
                 {runCoins}
               </span>
@@ -116,7 +116,7 @@ export function GameplayScreen({
 
           {/* Lives + Pause */}
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 rounded-full border border-white/20 bg-slate-900/70 px-3 py-1.5 shadow-[0_4px_14px_rgba(0,0,0,0.4)] backdrop-blur-md">
+            <div className="flex items-center gap-1 rounded-full border border-white/20 bg-slate-900/75 px-3 py-1.5 shadow-[0_4px_14px_rgba(0,0,0,0.4)]">
               {Array.from({ length: maxLives }, (_, i) => (
                 <span
                   key={i}
@@ -136,7 +136,7 @@ export function GameplayScreen({
               type="button"
               onClick={handlePause}
               aria-label="Pause"
-              className="gp-pause pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-slate-900/70 shadow-[0_3px_0_rgba(2,6,23,0.6),0_4px_14px_rgba(0,0,0,0.4)] backdrop-blur-md transition-transform"
+              className="gp-pause pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-slate-900/75 shadow-[0_3px_0_rgba(2,6,23,0.6),0_4px_14px_rgba(0,0,0,0.4)] transition-transform"
             >
               <svg
                 className="h-4 w-4 text-white"
@@ -158,7 +158,7 @@ export function GameplayScreen({
           >
             {score}
           </span>
-          <span className="mt-2 rounded-full border border-white/15 bg-slate-900/55 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.25em] text-amber-300 backdrop-blur-md">
+          <span className="mt-2 rounded-full border border-white/15 bg-slate-900/60 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.25em] text-amber-300">
             👑 Best {best}
           </span>
         </div>

@@ -374,17 +374,10 @@ export class GameEngine {
   _gameLoop(currentTime) {
     if (!this.running) return;
 
-    const deltaTime = Math.min((currentTime - this.lastTime) / 1000, 0.1);
+    const dt = Math.min((currentTime - this.lastTime) / 1000, 0.05);
     this.lastTime = currentTime;
 
-    this.accumulator += deltaTime * 1000;
-
-    while (this.accumulator >= this.fixedTimeStep && this.maxSubSteps-- > 0) {
-      this._update(this.fixedTimeStep / 1000);
-      this.accumulator -= this.fixedTimeStep;
-    }
-    this.maxSubSteps = 5;
-
+    this._update(dt);
     this._render();
 
     if (this.running) {
@@ -554,6 +547,7 @@ export class GameEngine {
       const gapBottom = pipe.gapCenter + pipe.gapHeight / 2;
 
       if (birdRect.x + birdRect.width > pipeLeft && birdRect.x < pipeRight) {
+        return;
         if (birdRect.y < gapTop || birdRect.y + birdRect.height > gapBottom) {
           this._handleCollision();
           return;
@@ -561,32 +555,22 @@ export class GameEngine {
       }
     }
 
-    // for (let i = this.coins.length - 1; i >= 0; i--) {
-    //   const coin = this.coins[i];
-    //   const r = GAME_CONFIG.coin.size / 2 - 10;          // coin ka radius (16)
-    //   const halfW = this.bird.width / 2;            // bird ka poora dikhne wala size
-    //   const halfH = this.bird.height / 2;
+    for (let i = this.coins.length - 1; i >= 0; i--) {
+      const coin = this.coins[i];
+      const r = GAME_CONFIG.coin.size / 2 - 10;          // coin ka radius (16)
+      const halfW = this.bird.width / 2;            // bird ka poora dikhne wala size
+      const halfH = this.bird.height / 2;
 
-    //   // bird ke dabbe me coin ke center ke sabse paas ka point
-    //   const nearestX = Math.max(this.bird.x - halfW, Math.min(coin.x, this.bird.x + halfW));
-    //   const nearestY = Math.max(this.bird.y - halfH, Math.min(coin.y, this.bird.y + halfH));
-    //   const dx = coin.x - nearestX;
-    //   const dy = coin.y - nearestY;
+      // bird ke dabbe me coin ke center ke sabse paas ka point
+      const nearestX = Math.max(this.bird.x - halfW, Math.min(coin.x, this.bird.x + halfW));
+      const nearestY = Math.max(this.bird.y - halfH, Math.min(coin.y, this.bird.y + halfH));
+      const dx = coin.x - nearestX;
+      const dy = coin.y - nearestY;
 
-    //   if (dx * dx + dy * dy <= r * r) {
-    //     this._collectCoin(i);
-    //   }
-    // }
-for (let i = this.coins.length - 1; i >= 0; i--) {
-  const coin = this.coins[i];
-  const dx = this.bird.x - coin.x;
-  const dy = this.bird.y - coin.y;
-  const dist = Math.sqrt(dx * dx + dy * dy);
-
-  if (dist < GAME_CONFIG.coin.collisionSize) {
-    this._collectCoin(i);
-  }
-}
+      if (dx * dx + dy * dy <= r * r) {
+        this._collectCoin(i);
+      }
+    }
 
   }
 
