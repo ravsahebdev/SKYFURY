@@ -5,15 +5,15 @@ export const GAME_CONFIG = {
   },
 
   physics: {
-    gravity: 1050,         // pehle 1230
-    flapStrength: -355,   // pehle -370
+    gravity: 1025,        // pehle 1230
+    flapStrength: -360,
     maxFallSpeed: 340,    // pehle 410
     horizontalSpeed: 180,
   },
 
   bird: {
-    width: 48,
-    height: 36,
+    width: 44,
+    height: 35,
     collisionWidth: 34,
     collisionHeight: 26,
     animationFrameTime: 150,
@@ -26,8 +26,8 @@ export const GAME_CONFIG = {
   },
 
   pipe: {
-    width: 56,
-    gapHeight: 220,
+    width: 50,
+    gapHeight: 200,
     minGapY: 120,         // gap bada hone par upar-neeche ki variety pehle jaisi rahe
     maxGapY: 520,
     spawnInterval: 1550,
