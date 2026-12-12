@@ -26,8 +26,8 @@ export const GAME_CONFIG = {
   },
 
   pipe: {
-    width: 68,            // pehle 72 (4px patla)
-    gapHeight: 220,       // pehle 200 (+20px gap)
+    width: 56,
+    gapHeight: 235,       
     minGapY: 120,         // gap bada hone par upar-neeche ki variety pehle jaisi rahe
     maxGapY: 520,
     spawnInterval: 1550,
