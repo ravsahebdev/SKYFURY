@@ -547,7 +547,6 @@ export class GameEngine {
       const gapBottom = pipe.gapCenter + pipe.gapHeight / 2;
 
       if (birdRect.x + birdRect.width > pipeLeft && birdRect.x < pipeRight) {
-        return;
         if (birdRect.y < gapTop || birdRect.y + birdRect.height > gapBottom) {
           this._handleCollision();
           return;
