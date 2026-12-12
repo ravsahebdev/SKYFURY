@@ -149,7 +149,7 @@ export const GAME_CONFIG = {
     initialLives: 1,
     maxScore: 999999,
     scorePerPipe: 1,
-    coinValue: 1,
+    coinValue: 2,
   },
 
   testing: {

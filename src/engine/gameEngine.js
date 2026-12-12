@@ -657,9 +657,10 @@ export class GameEngine {
     coin.collected = true;
     this.coins.splice(index, 1);
 
-    this.runCoins++;
-    this.coinsCollected++;
-    persistence.addCoins(1);
+    const value = GAME_CONFIG.gameplay.coinValue;
+    this.runCoins += value;
+    this.coinsCollected += value;
+    persistence.addCoins(value);
     this._notifyCoinChange(this.runCoins);
 
     audioManager.playCoinCollect();
