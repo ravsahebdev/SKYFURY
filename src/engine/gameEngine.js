@@ -360,8 +360,7 @@ export class GameEngine {
     this.running = false;
     this.bird.alive = false;
     audioManager.stopMusic();
-    if (!this._gameOverSoundPlayed) audioManager.playGameOver();
-    this._gameOverSoundPlayed = false;
+    audioManager.playGameOver();
     this._notifyStateChange('gameover');
     this._notifyGameOver(this.score, this.bestScore, this.runCoins);
   }
@@ -597,11 +596,6 @@ export class GameEngine {
     this.currentLives--;
     this._notifyLifeChange(this.currentLives);
 
-    if (this.currentLives <= 0) {
-      audioManager.stopMusic();
-      audioManager.playGameOver();
-      this._gameOverSoundPlayed = true;
-    }
 
     // 1. Bird moves backwards approximately 10px
     this.bird.x = Math.max(20, this.bird.x - GAME_CONFIG.bird.collisionKnockback);
