@@ -5,10 +5,6 @@ export const GAME_CONFIG = {
   },
 
   physics: {
-    // gravity: 1230,        // niche girne ki acceleration
-    // flapStrength: -370,   // tap par upar jaane ki speed
-    // maxFallSpeed: 410,    // girne ki max speed
-    // horizontalSpeed: 180,
     gravity: 1000,         // pehle 1230
     flapStrength: -350,   // pehle -370
     maxFallSpeed: 340,    // pehle 410
@@ -31,7 +27,7 @@ export const GAME_CONFIG = {
 
   pipe: {
     width: 56,
-    gapHeight: 235,
+    gapHeight: 225,
     minGapY: 120,         // gap bada hone par upar-neeche ki variety pehle jaisi rahe
     maxGapY: 520,
     spawnInterval: 1550,
