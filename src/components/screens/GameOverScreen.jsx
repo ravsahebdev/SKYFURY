@@ -9,7 +9,7 @@ const RESULT_IMAGE =
 
 // Score ke hisaab se kitne stars (1-3)
 const getStars = (score) =>
-  score >= 25 ? 3 : score >= 10 ? 2 : score >= 1 ? 1 : 0;
+  score >= 80 ? 3 : score >= 50 ? 2 : score >= 30 ? 1 : 0;
 
 function useCountUp(target, duration = 900, delay = 300) {
   const [value, setValue] = useState(0);
@@ -92,7 +92,7 @@ export function GameOverScreen({
   return (
     <ScreenContainer backgroundVariant="menu">
       <style>{`
-        @keyframes go-pop { 0%{transform:scale(0) rotate(-12deg);opacity:0} 60%{transform:scale(1.15) rotate(4deg);opacity:1} 100%{transform:scale(1) rotate(0)} }
+       @keyframes go-pop { 0%{transform:scale(0) rotate(-12deg);opacity:0} 60%{transform:scale(1.15) rotate(4deg);opacity:1} 100%{transform:scale(1) rotate(0);opacity:1} }
         @keyframes go-drop { 0%{transform:translateY(-40px) scale(.9);opacity:0} 70%{transform:translateY(6px) scale(1.03);opacity:1} 100%{transform:translateY(0) scale(1)} }
         @keyframes go-rise { 0%{transform:translateY(24px);opacity:0} 100%{transform:translateY(0);opacity:1} }
         @keyframes go-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
@@ -113,7 +113,7 @@ export function GameOverScreen({
       `}</style>
 
       <CoinPill coins={totalCoins} />
-      <div className="w-full max-w-md mx-auto h-screen text-center select-none">
+      <div className="w-full max-w-md mx-auto h-screen  pt-[20vh] text-center select-none">
         {/* HERO */}
         {isNewBest ? (
           <div className="mb-1">
