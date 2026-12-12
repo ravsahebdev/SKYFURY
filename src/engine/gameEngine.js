@@ -514,9 +514,10 @@ export class GameEngine {
   }
 
   _updateEnvironment(dt) {
-    if (this.environment) {
-      this.environment.update(dt, this.pipeSpeed);
-    }
+    if (!this.environment) return;
+    // collision ho rahi ho to background bhi ruk jaye
+    if (this.isColliding) return;
+    this.environment.update(dt, this.pipeSpeed);
   }
 
   _updateDifficulty(dt) {
