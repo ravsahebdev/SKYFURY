@@ -133,7 +133,8 @@
     max-width: 500px;
     /* game kabhi 500px se chauda nahi hoga */
     height: 100vh;
-    height: 100dvh; /* mobile browser ki address bar ke saath bhi sahi height */
+    height: 100dvh;
+    /* mobile browser ki address bar ke saath bhi sahi height */
     margin: 0 auto;
     /* bade screen par center me */
     border: none;
@@ -262,29 +263,56 @@
   touch-action: pan-y;
   scrollbar-width: none;
   -ms-overflow-style: none;
+
   &::-webkit-scrollbar {
     display: none;
   }
 }
 
 @keyframes sf-float {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -6px, 0); }
+
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
 }
 
 @keyframes sf-rise {
-  from { transform: translate3d(0, 18px, 0); opacity: 0; }
-  to { transform: translate3d(0, 0, 0); opacity: 1; }
+  from {
+    transform: translate3d(0, 18px, 0);
+    opacity: 0;
+  }
+
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
 }
 
 /* Shine: button par left se right, smooth, har 3 second me ek baar */
 @keyframes sf-shine {
-  0% { transform: translate3d(-100%, 0, 0); }
-  35%, 100% { transform: translate3d(100%, 0, 0); }
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+
+  35%,
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
 }
 
-.sf-float { animation: sf-float 4s ease-in-out infinite; }
-.sf-rise { animation: sf-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.sf-float {
+  animation: sf-float 4s ease-in-out infinite;
+}
+
+.sf-rise {
+  animation: sf-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .sf-shine::after {
   content: "";
   position: absolute;
@@ -307,6 +335,7 @@
   cursor: pointer;
   background: linear-gradient(to right, #ffb800 0%, #ffb800 var(--p), #2f3446 var(--p), #2f3446 100%);
 }
+
 .sf-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 22px;
@@ -316,6 +345,7 @@
   border: 2px solid #ffffff;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
 }
+
 .sf-range::-moz-range-thumb {
   width: 18px;
   height: 18px;
@@ -323,4 +353,16 @@
   background: #ffb800;
   border: 2px solid #ffffff;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+@keyframes sp-star {
+
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(.85) rotate(0deg);
+  }
+
+  50% {
+    transform: translate(-50%, -50%) scale(1.05) rotate(360deg);
+  }
 }
