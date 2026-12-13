@@ -3,6 +3,13 @@ import { assetRegistry } from '../utils/assetRegistry.js';
 import { audioManager } from '../systems/audioManager.js';
 import { persistence } from '../store/persistence.js';
 
+// Pipe ki speed aur gap ki hadein (config me physicsRamp ho to wahi chalega)
+const RAMP = {
+  maxPipeSpeed: 280, // pipe ki speed isse upar kabhi nahi
+  minGap: 150,       // gap isse kam kabhi nahi
+  ...(GAME_CONFIG.physicsRamp || {}),
+};
+
 export class GameEngine {
   constructor(canvas) {
     this.canvas = canvas;
@@ -40,6 +47,10 @@ export class GameEngine {
     this.collisionEffect = null;
 
     this.pipeSpawnTimer = 0;
+    this.gravity = GAME_CONFIG.physics.gravity;
+    this.flapStrength = GAME_CONFIG.physics.flapStrength;
+    this.maxFallSpeed = GAME_CONFIG.physics.maxFallSpeed;
+    this.speedFactor = 1;
     this.pipeSpeed = GAME_CONFIG.pipe.speed;
     this.pipeGapHeight = GAME_CONFIG.pipe.gapHeight;
     this.difficultyTimer = 0;
@@ -186,7 +197,34 @@ export class GameEngine {
     }
   }
 
+  // Settings me user ne gravity / jump badla ho to yahan lagta hai (har game shuru hone par)
+  _applyPhysicsPrefs() {
+    const P = GAME_CONFIG.physics;
+    const L = GAME_CONFIG.physicsLimits ?? {
+      gravity: { min: 1000, max: 1200 },
+      flap: { min: 350, max: 380 },
+    };
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Number(v) || lo));
+
+    this.gravity = clamp(persistence.get('skyfury_gravity', P.gravity), L.gravity.min, L.gravity.max);
+    const flap = clamp(persistence.get('skyfury_flap', -P.flapStrength), L.flap.min, L.flap.max);
+    this.flapStrength = -flap;
+
+    // gravity default se jitni zyada, game utna tez: girne ki limit, pipes aur background sab usi hisaab se
+    this.speedFactor = this.gravity / P.gravity;
+    this.maxFallSpeed = P.maxFallSpeed * this.speedFactor;
+
+    // pipe ki speed ki shuruaat aur ant
+    this.startPipeSpeed = Math.min(GAME_CONFIG.pipe.speed * this.speedFactor, RAMP.maxPipeSpeed);
+    // end kabhi start se kam na ho (nahi to speed badhne ki jagah gir jayegi)
+    this.endPipeSpeed = Math.max(
+      this.startPipeSpeed,
+      Math.min(GAME_CONFIG.pipe.maxSpeed * this.speedFactor, RAMP.maxPipeSpeed)
+    );
+  }
+
   _resetGame() {
+    this._applyPhysicsPrefs();
     this.score = 0;
     this.runCoins = 0;
     this.currentLives = this.birdLives;
@@ -197,8 +235,8 @@ export class GameEngine {
     this.pipes = [];
     this.coins = [];
     this.particles = [];
-    this.pipeSpawnTimer = GAME_CONFIG.pipe.initialDelay;
-    this.pipeSpeed = GAME_CONFIG.pipe.speed;
+    this.pipeSpawnTimer = GAME_CONFIG.pipe.initialDelay / this.speedFactor;
+    this.pipeSpeed = this.startPipeSpeed;
     this.pipeGapHeight = GAME_CONFIG.pipe.gapHeight;
     this.difficultyTimer = 0;
 
@@ -226,14 +264,14 @@ export class GameEngine {
       collisionHeight: birdConfig.collisionHeight,
       alive: true,
       flap: () => {
-        this.bird.velocity = GAME_CONFIG.physics.flapStrength;
+        this.bird.velocity = this.flapStrength;
         this.bird.rotation = -0.5;
       },
       update: (dt) => {
         if (!this.bird.alive) return;
 
-        this.bird.velocity += GAME_CONFIG.physics.gravity * dt;
-        this.bird.velocity = Math.min(this.bird.velocity, GAME_CONFIG.physics.maxFallSpeed);
+        this.bird.velocity += this.gravity * dt;
+        this.bird.velocity = Math.min(this.bird.velocity, this.maxFallSpeed);
         this.bird.y += this.bird.velocity * dt;
 
         const targetRotation = Math.min(Math.max(this.bird.velocity * 0.0015, -0.5), 1.5);
@@ -438,7 +476,7 @@ export class GameEngine {
 
     if (this.pipeSpawnTimer <= 0) {
       this._spawnPipe();
-      this.pipeSpawnTimer = GAME_CONFIG.pipe.spawnInterval;
+      this.pipeSpawnTimer = GAME_CONFIG.pipe.spawnInterval / this.speedFactor;
     }
 
     for (let i = this.pipes.length - 1; i >= 0; i--) {
@@ -526,12 +564,12 @@ export class GameEngine {
     if (this.difficultyTimer >= GAME_CONFIG.pipe.difficultyIncreaseInterval) {
       this.difficultyTimer = 0;
       this.pipeSpeed = Math.min(
-        this.pipeSpeed + GAME_CONFIG.pipe.speedIncreasePerInterval,
-        GAME_CONFIG.pipe.maxSpeed
+        this.pipeSpeed + GAME_CONFIG.pipe.speedIncreasePerInterval * this.speedFactor,
+        this.endPipeSpeed
       );
       this.pipeGapHeight = Math.max(
         this.pipeGapHeight - GAME_CONFIG.pipe.gapDecreasePerInterval,
-        GAME_CONFIG.pipe.minGapHeight
+        Math.max(GAME_CONFIG.pipe.minGapHeight, RAMP.minGap)
       );
     }
   }
@@ -650,7 +688,7 @@ export class GameEngine {
     // Clear old pipes and uncollected coins from previous run
     this.pipes = [];
     this.coins = [];
-    this.pipeSpawnTimer = GAME_CONFIG.pipe.initialDelay;
+    this.pipeSpawnTimer = GAME_CONFIG.pipe.initialDelay / this.speedFactor;
   }
 
   _collectCoin(index) {

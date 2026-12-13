@@ -11,6 +11,11 @@ export const GAME_CONFIG = {
     horizontalSpeed: 180,
   },
 
+  physicsLimits: {
+    gravity: { min: 1000, max: 1200 },
+    flap: { min: 350, max: 380 },
+  },
+
   bird: {
     width: 44,
     height: 35,
@@ -37,7 +42,7 @@ export const GAME_CONFIG = {
     speedIncreasePerInterval: 10,
     gapDecreasePerInterval: 2,
     minGapHeight: 160,
-    maxSpeed: 270,
+    maxSpeed: 280,
   },
 
   coin: {

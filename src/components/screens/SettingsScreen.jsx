@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { persistence } from "../../store/persistence.js";
+import { GAME_CONFIG } from "../../config/gameConfig.js";
 import { audioManager } from "../../systems/audioManager.js";
 import { Toggle } from "../ui/Toggle.jsx";
 import { Icon } from "../ui/Icon.jsx";
@@ -23,11 +24,66 @@ function ToggleRow({ icon, title, hint, checked, onChange, label }) {
       <div className="flex min-w-0 items-center gap-2">
         <Icon name={icon} className="h-6 w-6 text-dark-on-surface-variant" />
         <div className="flex min-w-0 flex-col">
-          <span className="font-ubuntu text-title-md text-dark-on-surface">{title}</span>
-          <span className="font-ubuntu text-body-sm text-dark-on-surface-variant">{hint}</span>
+          <span className="font-ubuntu text-title-md text-dark-on-surface">
+            {title}
+          </span>
+          <span className="font-ubuntu text-body-sm text-dark-on-surface-variant">
+            {hint}
+          </span>
         </div>
       </div>
       <Toggle checked={checked} onChange={onChange} aria-label={label} />
+    </div>
+  );
+}
+
+const LIM = GAME_CONFIG.physicsLimits;
+const DEF_GRAVITY = GAME_CONFIG.physics.gravity;
+const DEF_FLAP = -GAME_CONFIG.physics.flapStrength;
+const clampTo = (v, lo, hi) => Math.min(hi, Math.max(lo, Number(v) || lo));
+
+// Slider wali row: title + value + range
+function SliderRow({
+  icon,
+  title,
+  hint,
+  value,
+  min,
+  max,
+  step,
+  onChange,
+  label,
+}) {
+  const pct = ((value - min) / (max - min)) * 100;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <Icon name={icon} className="h-6 w-6 text-dark-secondary" />
+          <div className="flex min-w-0 flex-col">
+            <span className="font-ubuntu text-title-md text-dark-on-surface">
+              {title}
+            </span>
+            <span className="font-ubuntu text-body-sm text-dark-on-surface-variant">
+              {hint}
+            </span>
+          </div>
+        </div>
+        <span className="rounded-full border border-gold-core/40 bg-dark-surface-container-high px-2 py-1 font-spacemono text-body-sm tabular-nums text-dark-primary">
+          {value}
+        </span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(parseFloat(e.target.value))}
+        className="sf-range"
+        style={{ "--p": `${pct}%` }}
+        aria-label={label}
+      />
     </div>
   );
 }
@@ -41,6 +97,40 @@ export function SettingsScreen({
 }) {
   const [volume, setVolume] = useState(masterVolume);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [gravity, setGravity] = useState(() =>
+    clampTo(
+      persistence.get("skyfury_gravity", DEF_GRAVITY),
+      LIM.gravity.min,
+      LIM.gravity.max,
+    ),
+  );
+  const [flap, setFlap] = useState(() =>
+    clampTo(
+      persistence.get("skyfury_flap", DEF_FLAP),
+      LIM.flap.min,
+      LIM.flap.max,
+    ),
+  );
+
+  const handleGravity = useCallback((v) => {
+    const val = clampTo(v, LIM.gravity.min, LIM.gravity.max);
+    setGravity(val);
+    persistence.set("skyfury_gravity", val);
+  }, []);
+
+  const handleFlap = useCallback((v) => {
+    const val = clampTo(v, LIM.flap.min, LIM.flap.max);
+    setFlap(val);
+    persistence.set("skyfury_flap", val);
+  }, []);
+
+  const resetFeel = useCallback(() => {
+    audioManager.playButtonClick();
+    setGravity(DEF_GRAVITY);
+    setFlap(DEF_FLAP);
+    persistence.set("skyfury_gravity", DEF_GRAVITY);
+    persistence.set("skyfury_flap", DEF_FLAP);
+  }, []);
 
   const handleBack = useCallback(() => {
     audioManager.playButtonClick();
@@ -59,28 +149,7 @@ export function SettingsScreen({
     setVolume(value);
     audioManager.setMasterVolume(value);
   }, []);
-
-  const doReset = useCallback(() => {
-    audioManager.playButtonClick();
-    persistence.clear();
-    setConfirmReset(false);
-    onResetProgress?.();
-  }, [onResetProgress]);
-
-  const handleExportData = useCallback(() => {
-    audioManager.playButtonClick();
-    const data = persistence.exportData();
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "skyfury-save.json";
-    a.click();
-    URL.revokeObjectURL(url);
-  }, []);
-
+ 
   return (
     <div className="sf-scroll relative h-dvh w-full bg-gradient-to-b from-dark-surface via-dark-surface-container-low to-dark-surface-container-lowest">
       {/* TOP BAR */}
@@ -100,11 +169,17 @@ export function SettingsScreen({
             SETTINGS
           </h1>
           <div className="flex items-center gap-2">
-            <span aria-hidden="true" className="h-0.5 w-4 rounded-full bg-gold-core/60" />
+            <span
+              aria-hidden="true"
+              className="h-0.5 w-4 rounded-full bg-gold-core/60"
+            />
             <p className="font-grotesk text-label-sm uppercase tracking-widest text-dark-on-surface-variant">
               MAKE IT YOURS
             </p>
-            <span aria-hidden="true" className="h-0.5 w-4 rounded-full bg-gold-core/60" />
+            <span
+              aria-hidden="true"
+              className="h-0.5 w-4 rounded-full bg-gold-core/60"
+            />
           </div>
         </div>
 
@@ -165,51 +240,59 @@ export function SettingsScreen({
             />
           </section>
 
-          {/* DATA */}
+          {/* GAMEPLAY FEEL */}
           <section
-            aria-label="Data management"
-            className="sf-rise specular-card flex flex-col gap-3 rounded-[20px] border border-dark-surface-bright bg-dark-surface-container p-5"
-            style={{ animationDelay: "160ms" }}
+            aria-label="Gameplay settings"
+            className="sf-rise specular-card flex flex-col gap-4 rounded-[20px] border border-dark-surface-bright bg-dark-surface-container p-5"
+            style={{ animationDelay: "120ms" }}
           >
-            <SectionTitle icon="save">DATA</SectionTitle>
+            <SectionTitle icon="graphic_eq">GAMEPLAY FEEL</SectionTitle>
+
+            <SliderRow
+              icon="arrow_downward"
+              title="Gravity"
+              hint="Higher = faster fall and faster game"
+              value={gravity}
+              min={LIM.gravity.min}
+              max={LIM.gravity.max}
+              step={5}
+              onChange={handleGravity}
+              label="Gravity"
+            />
+            <SliderRow
+              icon="arrow_upward"
+              title="Jump"
+              hint="Higher = bird jumps higher with each tap"
+              value={flap}
+              min={LIM.flap.min}
+              max={LIM.flap.max}
+              step={1}
+              onChange={handleFlap}
+              label="Jump strength"
+            />
 
             <button
               type="button"
-              onClick={handleExportData}
-              className="flex min-h-14 w-full items-center justify-start gap-3 rounded-[20px] border-b-4 border-light-secondary bg-dark-secondary-container px-4 py-3 text-left text-dark-on-secondary-container transition-transform duration-100 hover:brightness-105 active:translate-y-0.5"
+              onClick={resetFeel}
+              className="self-start rounded-full border border-dark-surface-bright bg-dark-surface-container-high px-4 py-2 font-grotesk text-label-sm uppercase tracking-widest text-dark-primary transition-transform duration-100 active:scale-95"
             >
-              <Icon name="download" className="h-7 w-7" />
-              <span className="flex flex-col">
-                <span className="font-grotesk text-label-lg uppercase">EXPORT SAVE</span>
-                <span className="font-ubuntu text-body-sm">Download your progress</span>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                audioManager.playButtonClick();
-                setConfirmReset(true);
-              }}
-              className="flex min-h-14 w-full items-center justify-start gap-3 rounded-[20px] border border-crimson-core/40 bg-dark-error-container px-4 py-3 text-left text-dark-on-error-container transition-transform duration-100 hover:brightness-110 active:translate-y-0.5"
-            >
-              <Icon name="delete_forever" className="h-7 w-7" />
-              <span className="flex flex-col">
-                <span className="font-grotesk text-label-lg uppercase">RESET PROGRESS</span>
-                <span className="font-ubuntu text-body-sm">Coins, birds and worlds</span>
-              </span>
+              Reset to default
             </button>
           </section>
-
+ 
           {/* ABOUT */}
           <footer
             className="sf-rise flex flex-col gap-1 rounded-[20px] border border-dark-surface-bright/60 bg-dark-surface-container-low p-4 text-center"
             style={{ animationDelay: "240ms" }}
           >
-            <span className="font-grotesk text-title-md text-dark-on-surface">SKYFURY</span>
-            <span className="font-spacemono text-body-sm text-dark-primary">v1.0.0</span>
+            <span className="font-grotesk text-title-md text-dark-on-surface">
+              SKYFURY
+            </span>
+            <span className="font-spacemono text-body-sm text-dark-primary">
+              v1.0.0
+            </span>
             <p className="font-ubuntu text-body-sm text-dark-on-surface-variant">
-              Progress automatically device par save hota hai.
+              Progress is saved automatically on your device.
             </p>
             <p className="font-ubuntu text-body-sm text-dark-on-surface-variant">
               Built with React • Vite • Tailwind • Canvas
@@ -219,48 +302,7 @@ export function SettingsScreen({
             </p>
           </footer>
         </main>
-      </div>
-
-      {/* RESET CONFIRM */}
-      {confirmReset && (
-        <div
-          className="fixed inset-0 z-20 mx-auto flex max-w-[500px] items-center justify-center bg-dark-surface-container-lowest/80 px-6 backdrop-blur-sm"
-          onClick={() => setConfirmReset(false)}
-        >
-          <div
-            className="sf-rise specular-card w-full max-w-xs rounded-[28px] border border-crimson-core/40 bg-dark-surface-container p-5 text-center"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-          >
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[20px] border border-crimson-core/40 bg-dark-error-container/60">
-              <Icon name="warning" fill className="h-8 w-8 text-dark-on-error-container" />
-            </div>
-            <h3 className="mt-3 font-grotesk text-headline-md uppercase tracking-wide text-dark-on-surface">
-              Reset Everything?
-            </h3>
-            <p className="mt-2 font-ubuntu text-body-md text-dark-on-surface-variant">
-              Saare coins, birds aur worlds delete ho jayenge. Ye wapas nahi hoga.
-            </p>
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirmReset(false)}
-                className="min-h-11 rounded-[20px] border border-dark-surface-bright bg-dark-surface-container-high py-3 font-grotesk text-label-lg uppercase tracking-wider text-dark-on-surface transition-transform duration-100 active:translate-y-0.5"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={doReset}
-                className="min-h-11 rounded-[20px] border border-crimson-core/40 bg-dark-error-container py-3 font-grotesk text-label-lg uppercase tracking-wider text-dark-on-error-container transition-transform duration-100 active:translate-y-0.5"
-              >
-                Reset
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      </div> 
     </div>
   );
 }

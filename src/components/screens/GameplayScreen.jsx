@@ -84,7 +84,6 @@ export function GameplayScreen({
         .gp-pause:active { transform: scale(.92); }
         .gp-score { -webkit-text-stroke: 3px rgba(15,23,42,.85); paint-order: stroke fill; text-shadow: 0 4px 0 rgba(15,23,42,.55), 0 8px 18px rgba(0,0,0,.35); }
       `}</style>
-
       <canvas
         ref={canvasRef}
         className="w-full h-full"
@@ -92,7 +91,7 @@ export function GameplayScreen({
         aria-label="SKYFURY Game Canvas"
         role="application"
       />
-
+      
       <div className="absolute inset-0 pointer-events-none flex flex-col">
         {/* TOP BAR */}
         <div
