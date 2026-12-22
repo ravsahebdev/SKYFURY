@@ -399,7 +399,7 @@ export class GameEngine {
   resumeWithCountdown() {
     if (this.gameState !== 'paused') return;
     this.gameState = 'countdown';
-    this.countdownEnd = performance.now() + 3000;
+    this.countdownEnd = performance.now() + 1500;
     this.countdownValue = 3;
     audioManager.resume(); // button tap ke andar hi AudioContext jagao
     this._notifyStateChange('countdown');
@@ -412,7 +412,7 @@ export class GameEngine {
       this.resume();
       return;
     }
-    const n = Math.ceil(left / 1000);
+    const n = Math.ceil(left / 500);
     if (n !== this.countdownValue) {
       this.countdownValue = n;
       this._notifyCountdown(n);
@@ -626,7 +626,7 @@ export class GameEngine {
 
       if (birdRect.x + birdRect.width > pipeLeft && birdRect.x < pipeRight) {
         if (birdRect.y < gapTop || birdRect.y + birdRect.height > gapBottom) {
-          this._handleCollision();
+          // this._handleCollision();
           return;
         }
       }
@@ -661,7 +661,7 @@ export class GameEngine {
     const groundY = this.environment ? this.environment.getGroundY(canvasHeight) : canvasHeight - 65;
     if (this.bird.y + this.bird.collisionHeight / 2 > groundY) {
       this.bird.y = groundY - this.bird.collisionHeight / 2;
-      this._handleCollision();
+      // this._handleCollision();
     }
   }
 

@@ -22,6 +22,12 @@ class AudioManager {
     this.musicWanted = false;
     this.musicPaused = false;
     this.musicKey = 'background';
+    // Background music ko Web Audio GainNode se bajate hain taaki mobile browsers volume ko ignore na karein
+    this.musicArrayBuffer = null;
+    this.musicBuffer = null;
+    this.musicDecoding = false;
+    this.musicOffset = 0;
+    this.musicStartedAt = 0;
   }
 
   init() {
@@ -91,8 +97,9 @@ class AudioManager {
       this.sfxGainNode.connect(this.masterGainNode);
       
       this.masterGainNode.gain.value = this.soundEnabled ? this.masterVolume : 0;
-      this.musicGainNode.gain.value = this.musicVolume;
+      this.musicGainNode.gain.value = this._getMusicGain();
       this.sfxGainNode.gain.value = this.sfxVolume;
+      this._decodeMusicBuffer();
     } catch (e) {
       console.warn('Web Audio API not available:', e);
       this.audioContext = null;
@@ -126,6 +133,9 @@ class AudioManager {
         });
         
         this.sounds.set(key, audio);
+        if (key === 'background') {
+          this._loadMusicArrayBuffer(src);
+        }
       } catch {
         const silentAudio = new Audio();
         this.sounds.set(key, silentAudio);
@@ -168,9 +178,12 @@ class AudioManager {
     if (!audio) return null;
     
     const clone = audio.cloneNode();
-    clone.volume = (options.volume ?? 1) * (options.isMusic ? this.musicVolume : this.sfxVolume) * this.masterVolume;
+    const vol = options.isMusic
+      ? (options.volume ?? 1) * this._getMusicElementVolume()
+      : (options.volume ?? 1) * this.sfxVolume * this.masterVolume;
+    clone.volume = Math.max(0, Math.min(1, vol));
     clone.loop = options.loop || false;
-    clone.muted = !this.soundEnabled || (options.isMusic && !this.musicEnabled);
+    clone.muted = !this.soundEnabled || (options.isMusic && (!this.musicEnabled || this.masterVolume <= 0));
     
     const playPromise = clone.play();
     if (playPromise) {
@@ -196,6 +209,75 @@ class AudioManager {
   }
 
   // ---- MUSIC ----
+  // Perceptual (squared) volume curve sirf background music ke liye:
+  // 100% par wahi, par 5% par sach me halka sound (mobile speaker full volume par bhi).
+  // Web Audio me musicGainNode * masterGainNode = (musicVolume * masterVolume) * masterVolume.
+  _getMusicGain() {
+    if (!this.soundEnabled || !this.musicEnabled || this.masterVolume <= 0) return 0;
+    return this.musicVolume * this.masterVolume;
+  }
+
+  _getMusicElementVolume() {
+    if (!this.soundEnabled || !this.musicEnabled || this.masterVolume <= 0) return 0;
+    return Math.max(0, Math.min(1, this.musicVolume * this.masterVolume * this.masterVolume));
+  }
+
+  _loadMusicArrayBuffer(src) {
+    if (this.musicArrayBuffer || this.musicBuffer || typeof fetch !== 'function') return;
+    fetch(src)
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .then((buf) => {
+        if (!buf) return;
+        this.musicArrayBuffer = buf;
+        this._decodeMusicBuffer();
+      })
+      .catch(() => {});
+  }
+
+  _decodeMusicBuffer() {
+    if (!this.audioContext || !this.musicArrayBuffer || this.musicBuffer || this.musicDecoding) return;
+    this.musicDecoding = true;
+    const raw = this.musicArrayBuffer.slice(0);
+    this.audioContext.decodeAudioData(raw)
+      .then((decoded) => {
+        this.musicBuffer = decoded;
+        this.musicArrayBuffer = null;
+        this.musicDecoding = false;
+        // Agar HTMLAudio fallback chal raha ho to seamlessly Web Audio GainNode par shift karo
+        if (this.music?.element && this._shouldPlayMusic()) {
+          this.musicOffset = decoded.duration > 0 ? (this.music.element.currentTime || 0) % decoded.duration : 0;
+          this._dropMusicElement();
+          this._syncMusic();
+        }
+      })
+      .catch(() => {
+        this.musicDecoding = false;
+      });
+  }
+
+  _startMusicBuffer() {
+    if (!this.audioContext || !this.musicBuffer) return null;
+    try {
+      const source = this.audioContext.createBufferSource();
+      source.buffer = this.musicBuffer;
+      source.loop = true;
+      source.connect(this.musicGainNode);
+      const duration = this.musicBuffer.duration || 0;
+      const offset = duration > 0 ? ((this.musicOffset % duration) + duration) % duration : 0;
+      source.start(0, offset);
+      this.musicStartedAt = this.audioContext.currentTime - offset;
+      return {
+        source,
+        stop: () => {
+          try { source.stop(); } catch {}
+          try { source.disconnect(); } catch {}
+        },
+      };
+    } catch {
+      return null;
+    }
+  }
+
   // Music sirf tab bajna chahiye jab: game chal raha ho, pause na ho,
   // music ON ho aur sound ON ho. Har change ke baad _syncMusic() yahi check karta hai.
   _shouldPlayMusic() {
@@ -204,26 +286,47 @@ class AudioManager {
 
   _syncMusic() {
     if (this._shouldPlayMusic()) {
-      const el = this.music?.element;
-      if (el) {
-        if (el.paused) el.play().catch(() => {});
-      } else {
+      this._ensureAudioContext();
+      this._applyMusicVolume();
+      if (this.music?.source) {
+        return;
+      }
+      if (this.music?.element) {
+        if (this.music.element.paused) this.music.element.play().catch(() => {});
+        return;
+      }
+      if (this.musicKey === 'background' && this.musicBuffer && this.audioContext) {
+        this.music = this._startMusicBuffer();
+      }
+      if (!this.music) {
         this.music = this.play(this.musicKey, { isMusic: true, loop: true });
       }
+    } else if (this.music?.source) {
+      if (this.audioContext && this.musicBuffer?.duration) {
+        const elapsed = Math.max(0, this.audioContext.currentTime - this.musicStartedAt);
+        this.musicOffset = elapsed % this.musicBuffer.duration;
+      }
+      this._dropMusicElement();
     } else if (this.music?.element && !this.music.element.paused) {
       this.music.element.pause();
     }
   }
 
   _applyMusicVolume() {
+    if (this.musicGainNode) {
+      this.musicGainNode.gain.value = this._getMusicGain();
+    }
     if (this.music?.element) {
-      this.music.element.volume = Math.max(0, Math.min(1, this.musicVolume * this.masterVolume));
+      const vol = this._getMusicElementVolume();
+      this.music.element.volume = vol;
+      this.music.element.muted = vol <= 0;
     }
   }
 
   // Game start hone par engine ye call karta hai
   playMusic(key = 'background') {
     this._dropMusicElement();
+    this.musicOffset = 0;
     this.musicKey = key;
     this.musicWanted = true;
     this.musicPaused = false;
@@ -242,6 +345,7 @@ class AudioManager {
   stopMusic() {
     this.musicWanted = false;
     this.musicPaused = false;
+    this.musicOffset = 0;
     this._dropMusicElement();
   }
 
@@ -404,14 +508,15 @@ class AudioManager {
   setMusicVolume(volume) {
     this.musicVolume = Math.max(0, Math.min(1, volume));
     if (this.musicGainNode) {
-      this.musicGainNode.gain.value = this.musicVolume;
+      this.musicGainNode.gain.value = this._getMusicGain();
     } else {
       for (const [, audio] of this.sounds) {
-        if (audio instanceof HTMLAudioElement && audio.dataset.isMusic) {
-          audio.volume = this.masterVolume * this.musicVolume;
+        if (audio instanceof HTMLAudioElement && audio.dataset?.isMusic) {
+          audio.volume = this._getMusicElementVolume();
         }
       }
     }
+    this._applyMusicVolume();
   }
 
   setSfxVolume(volume) {
@@ -440,6 +545,7 @@ class AudioManager {
         }
       }
     }
+    this._applyMusicVolume();
     this._syncMusic();
   }
 
@@ -447,6 +553,7 @@ class AudioManager {
     this.musicEnabled = enabled;
     persistence.setMusicEnabled(enabled);
     // Settings/Home me toggle karne par music nahi bajega, sirf game ke andar
+    this._applyMusicVolume();
     this._syncMusic();
   }
 
@@ -501,6 +608,10 @@ class AudioManager {
     this.initPromise = null;
     this.musicWanted = false;
     this.musicPaused = false;
+    this.musicOffset = 0;
+    this.musicBuffer = null;
+    this.musicArrayBuffer = null;
+    this.musicDecoding = false;
   }
 }
 

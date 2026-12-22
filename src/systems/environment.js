@@ -312,7 +312,8 @@ export class Environment {
 
     const layerConfigs = [
       { key: 'sky', speed: 0, y: 0.5, scale: 1, type: 'sky', repeat: false, fixed: true },
-      { key: 'sun', speed: 0, y: 0.12, scale: 1, type: 'celestial', repeat: false, fixed: true, condition: isMorning || isEvening },
+      { key: 'sun', speed: 0, y: 0.12, scale: 1, type: 'celestial', repeat: false, fixed: true, condition: isMorning },
+      { key: 'sun', speed: 0, y: 0.12, scale: 1, type: 'celestial', repeat: false, fixed: true, condition: isEvening },
       { key: 'moon', speed: 0, y: 0.12, scale: 1, type: 'celestial', repeat: false, fixed: true, condition: isMidnight },
       { key: 'clouds_1', speed: 0.03, y: 0.2, scale: 1, type: 'clouds', repeat: true },
       { key: 'clouds_2', speed: 0.06, y: 0.3, scale: 0.8, type: 'clouds', repeat: true },
@@ -338,11 +339,11 @@ export class Environment {
         const imgKey = `world_${this.worldId}_bg`;
         img = assetRegistry.getImage(imgKey);
       }
-      
+
       if (!img) {
         img = this._createPlaceholder(config.key, this.worldId);
       }
-      
+
       this.layers.push({
         ...config,
         image: img,
@@ -560,17 +561,17 @@ export class Environment {
 
   update(dt, gameSpeed) {
     this.time += dt;
-    
+
     for (const layer of this.layers) {
       if (layer.repeat && !layer.fixed) {
         layer.x -= gameSpeed * layer.speed * dt;
         const { w: scaledWidth } = this._getLayerSize(layer);
-        
+
         if (scaledWidth > 0 && layer.x <= -scaledWidth) {
           layer.x += scaledWidth;
         }
       }
-      
+
       if (layer.type === 'clouds') {
         layer.yOffset = Math.sin(this.time * 0.3 + layer.x * 0.005) * 8;
       }
@@ -594,22 +595,25 @@ export class Environment {
   // Sun / Moon ko animation ke saath seedha canvas par banata hai (image ki zarurat nahi)
   _drawCelestial(ctx, layer, canvasWidth, canvasHeight) {
     const t = performance.now() / 1000;
-    const cx = canvasWidth * 0.82;
-    const cy = canvasHeight * 0.12 + 40;
     const isSun = layer.key === 'sun';
+    const isEveningSun = isSun && this.worldId === 'evening';
+    const cx = isEveningSun ? canvasWidth * 0.7 : canvasWidth * 0.85;      // left-right (0.5 = beech, 0.82 = right)
+    const cy = isEveningSun ? canvasHeight * 0.70 : canvasHeight * 0.12 + 40; // upar-neeche (bada number = aur neeche)
 
     if (isSun) {
       const key = `sun_${this.worldId}`;
       const sp = (_celestialCache[key] ||= buildSunSprites(SUN_LOOKS[this.worldId] || SUN_LOOKS.morning));
-      const k = 0.37; // sooraj ka size: bada karna ho to badhao (core ~65px)
-      const breath = 1 + 0.07 * (0.5 - 0.5 * Math.cos((t / 7) * Math.PI * 2));
+      const k = 0.37; // sooraj ka size: evening me bada karna ho to isEveningSun ? 0.5 : 0.37
+      const breath = isEveningSun ? 1 : 1 + 0.07 * (0.5 - 0.5 * Math.cos((t / 7) * Math.PI * 2));
       const full = sp.S * k * breath;
       ctx.save();
       ctx.translate(cx, cy);
       ctx.drawImage(sp.glow, -full * 0.9, -full * 0.9, full * 1.8, full * 1.8);
-      ctx.rotate((t / 25) * Math.PI * 2);
-      ctx.drawImage(sp.rays, -full / 2, -full / 2, full, full);
-      ctx.rotate(-(t / 25) * Math.PI * 2);
+      if (!isEveningSun) {
+        ctx.rotate((t / 25) * Math.PI * 2);
+        ctx.drawImage(sp.rays, -full / 2, -full / 2, full, full);
+        ctx.rotate(-(t / 25) * Math.PI * 2);
+      }
       ctx.drawImage(sp.core, -full / 2, -full / 2, full, full);
       ctx.restore();
     } else {
@@ -645,7 +649,7 @@ export class Environment {
   _renderLayerTypes(ctx, canvasWidth, canvasHeight, types) {
     for (const type of types) {
       const layersOfType = this.layers.filter(l => l.type === type);
-      
+
       for (const layer of layersOfType) {
         if (layer.type === 'celestial') {
           this._drawCelestial(ctx, layer, canvasWidth, canvasHeight);
@@ -673,7 +677,7 @@ export class Environment {
           // pahad zameen ke upar khade hon, neeche ka hissa zameen ke peeche chhupa
           y = canvasHeight - this._groundHeight() + layer.anchorBottom - scaledHeight;
         }
-        
+
         if (layer.type === 'sky') {
           ctx.drawImage(layer.image, 0, 0, canvasWidth, canvasHeight);
         } else if (layer.type === 'celestial') {
@@ -684,7 +688,7 @@ export class Environment {
           // pehla tile poore pixel par, baaki uske baad ek-ek poori chaudai par.
           // Isse tiles ke beech ka jod hamesha ek jaisa rehta hai, hilta nahi.
           const startX = Math.round(layer.x % scaledWidth);
-          
+
           for (let i = -1; i < count; i++) {
             const x = startX + i * scaledWidth;
             // jo tile screen ke bahar hai use draw hi nahi karte (lag kam)
@@ -696,7 +700,7 @@ export class Environment {
           const x = canvasWidth / 2 - scaledWidth / 2 + layer.x;
           ctx.drawImage(layer.image, x, y, scaledWidth, scaledHeight);
         }
-        
+
         ctx.restore();
       }
     }
