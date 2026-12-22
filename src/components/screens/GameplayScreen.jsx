@@ -2,14 +2,18 @@ import { useRef, useEffect, useState, useCallback } from "react";
 import { GameEngine } from "../../engine/gameEngine.js";
 import { createEnvironment } from "../../systems/environment.js";
 import { persistence } from "../../store/persistence.js";
+import { PauseMenu } from "./PauseMenu.jsx";
 
 export function GameplayScreen({
   selectedBird,
   selectedWorld,
   totalCoins: _totalCoins,
   bestScore,
-  onPause,
   onGameOver,
+  soundEnabled,
+  musicEnabled,
+  onRestart,
+  onHome,
 }) {
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
@@ -18,6 +22,7 @@ export function GameplayScreen({
   const [lives, setLives] = useState(1);
   const [maxLives, setMaxLives] = useState(1);
   const [gameState, setGameState] = useState("playing");
+  const [countdown, setCountdown] = useState(0);
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -33,6 +38,10 @@ export function GameplayScreen({
 
     engine.onStateChange((state) => {
       setGameState(state);
+    });
+
+    engine.onCountdown((n) => {
+      setCountdown(n);
     });
 
     engine.onScoreChange((newScore) => {
@@ -63,12 +72,16 @@ export function GameplayScreen({
     };
   }, [selectedBird, selectedWorld, bestScore, onGameOver]);
 
+  // Pause: engine wahi rehta hai (destroy nahi), sirf freeze. PauseMenu upar overlay me dikhta hai.
   const handlePause = useCallback(() => {
     if (engineRef.current && gameState === "playing") {
       engineRef.current.pause();
-      onPause?.();
     }
-  }, [gameState, onPause]);
+  }, [gameState]);
+
+  const handleResume = useCallback(() => {
+    engineRef.current?.resumeWithCountdown();
+  }, []);
 
   const best = Math.max(bestScore || 0, score);
 
@@ -164,6 +177,35 @@ export function GameplayScreen({
 
         <div className="flex-1" />
       </div>
+
+      {/* RESUME COUNTDOWN 3-2-1 */}
+      {gameState === "countdown" && (
+        <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+          <span
+            key={countdown}
+            className="gp-score gp-score-pop text-9xl font-black tabular-nums leading-none text-white"
+          >
+            {countdown}
+          </span>
+        </div>
+      )}
+
+      {/* PAUSE MENU (same component, game ke upar) */}
+      {gameState === "paused" && (
+        <div className="absolute inset-0 z-20">
+          <PauseMenu
+            score={score}
+            runCoins={runCoins}
+            lives={lives}
+            maxLives={maxLives}
+            soundEnabled={soundEnabled}
+            musicEnabled={musicEnabled}
+            onResume={handleResume}
+            onRestart={onRestart}
+            onHome={onHome}
+          />
+        </div>
+      )}
     </div>
   );
 }

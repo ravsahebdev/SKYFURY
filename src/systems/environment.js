@@ -98,45 +98,196 @@ function buildSunSprites(look) {
   return { glow, rays, core, S };
 }
 
+// Chaand ki asli jaisi satah: sirf EK baar pixel-by-pixel banti hai (noise + maria + craters + rays), phir cache.
+// Har frame me bas drawImage hota hai.
 function buildMoonSprites() {
-  const S = 384, C = S / 2;
+  const S = 384, C = S / 2; // S = logical size; per-frame code isi se size nikalta hai (badla nahi)
   const glow = makeCanvas(S);
   let g = glow.getContext('2d');
-  let gr = g.createRadialGradient(C, C, 0, C, C, C);
-  gr.addColorStop(0, 'rgba(168,186,255,0.85)');
-  gr.addColorStop(0.3, 'rgba(143,168,255,0.38)');
-  gr.addColorStop(0.65, 'rgba(143,168,255,0.1)');
-  gr.addColorStop(1, 'rgba(143,168,255,0)');
+  const gr = g.createRadialGradient(C, C, 0, C, C, C);
+  gr.addColorStop(0, 'rgba(190,205,255,0.62)');
+  gr.addColorStop(0.3, 'rgba(160,182,255,0.26)');
+  gr.addColorStop(0.65, 'rgba(150,175,255,0.07)');
+  gr.addColorStop(1, 'rgba(150,175,255,0)');
   g.fillStyle = gr;
   g.fillRect(0, 0, S, S);
 
-  const body = makeCanvas(S);
+  // body: 448px canvas (high-DPI phones ke liye sharp: chaand ~196px, screen par ~171 device px). Radius wahi 84/384 hissa => screen par size same
+  const B = 448, BC = B / 2, R = 84 * (B / S);
+  const body = makeCanvas(B);
   g = body.getContext('2d');
-  const R = 84;
-  gr = g.createRadialGradient(C - 22, C - 24, 6, C, C, R);
-  gr.addColorStop(0, '#FFFFF4');
-  gr.addColorStop(0.55, '#F2EFD8');
-  gr.addColorStop(1, '#CFCDB8');
-  g.fillStyle = gr;
-  g.beginPath();
-  g.arc(C, C, R, 0, Math.PI * 2);
-  g.fill();
-  // craters (halke gol dhabbe)
-  g.save();
-  g.beginPath();
-  g.arc(C, C, R, 0, Math.PI * 2);
-  g.clip();
-  const craters = [[-30, -22, 17], [26, -34, 11], [34, 14, 21], [-12, 34, 13], [-44, 18, 9], [8, -2, 8]];
-  for (const [dx, dy, r] of craters) {
-    const cg = g.createRadialGradient(C + dx - r * 0.25, C + dy - r * 0.25, 1, C + dx, C + dy, r);
-    cg.addColorStop(0, 'rgba(160,158,140,0.55)');
-    cg.addColorStop(1, 'rgba(160,158,140,0.12)');
-    g.fillStyle = cg;
-    g.beginPath();
-    g.arc(C + dx, C + dy, r, 0, Math.PI * 2);
-    g.fill();
+  const img = g.createImageData(B, B);
+  const px = img.data;
+
+  // chhota value-noise (seeded, har baar same)
+  const hash = (x, y) => {
+    let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  };
+  const noise = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+  const fbm = (x, y) => { // 3 octaves (narm, bade patterns ke liye kaafi)
+    return (0.5 * noise(x, y) + 0.25 * noise(x * 2.03, y * 2.03) + 0.125 * noise(x * 4.1, y * 4.1)) / 0.875;
+  };
+  const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+
+  // maria (dark patches) – asli near side jaise: [lon, lat, radiusLon, radiusLat] degrees
+  const MARIA = [
+    [-54, 12, 30, 38], [-16, 33, 23, 16], [18, 27, 12, 11], [31, 7, 16, 12], [59, 16, 8, 7],
+    [51, -6, 9, 13], [35, -15, 8, 7], [-16, -19, 15, 11], [-39, -24, 8, 8], [3, 12, 9, 6],
+    [4, 56, 30, 7], [-28, -6, 15, 10], [8, 20, 10, 8],
+  ];
+  // craters: [lon, lat, radius(deg), rays: [count, length, strength] ya null, floorDark]
+  const CRATERS = [
+    [-11, -43, 4.5, [12, 9, 0.6], 0.06],  // Tycho
+    [-20, 10, 4.5, [10, 6, 0.3], 0.08],  // Copernicus
+    [-38, 8, 2.5, [8, 4, 0.2], 0.06],    // Kepler
+    [-47, 24, 2.6, null, 0],             // Aristarchus (chamkila)
+    [-9, 51, 4.5, null, 0.16],           // Plato (dark floor)
+    [-14, -58, 7, null, 0.08],           // Clavius
+    [-68, -5, 6, null, 0.16],            // Grimaldi
+    [61, -9, 4.5, null, 0.08],           // Langrenus
+    [26, -11, 4.5, null, 0.08],          // Theophilus
+  ];
+  for (let i = 0; i < 14; i++) {         // chhote random craters
+    CRATERS.push([(hash(i, 7) - 0.5) * 150, (hash(i, 11) - 0.5) * 140, 1.3 + hash(i, 13) * 1.6, null, 0.05]);
   }
-  g.restore();
+  for (const c of CRATERS) {             // rays ki dishayein pehle se (unit vectors, barabar doori + thoda jitter)
+    if (c[3]) {
+      const n = c[3][0], seed = Math.round(c[0] * 10), dirs = [];
+      for (let k = 0; k < n; k++) {
+        const a = ((k + (hash(k, seed) - 0.5) * 0.6) / n) * Math.PI * 2;
+        dirs.push(Math.cos(a), Math.sin(a));
+      }
+      c[5] = dirs;
+    }
+  }
+  // hot loop ke liye flat arrays (tez)
+  const NM = MARIA.length, NC = CRATERS.length;
+  const mL = MARIA.map((m) => m[0]), mT = MARIA.map((m) => m[1]), mRL = MARIA.map((m) => 1 / m[2]), mRT = MARIA.map((m) => 1 / m[3]);
+  const cL = CRATERS.map((c) => c[0]), cT = CRATERS.map((c) => c[1]), cR = CRATERS.map((c) => c[2]);
+  const cDark = CRATERS.map((c) => c[4]);
+  const cReach = CRATERS.map((c) => c[2] * 1.3);
+  // screen-space center + reach (projection sirf chhota karta hai, isliye ye safe upper bound hai)
+  const cSX = CRATERS.map((c) => Math.cos(c[1] / 57.2958) * Math.sin(c[0] / 57.2958));
+  const cSY = CRATERS.map((c) => -Math.sin(c[1] / 57.2958));
+  const cSR = cReach.map((r) => r / 57.2958 + 0.02);
+  const active = new Int32Array(NC);
+
+  const DEG = 180 / Math.PI;
+  const LX = -0.66, LY = -0.75;                  // roshni upar-baayein se (screen 2D)
+  const L3 = [-0.36, -0.41, 0.84];               // 3D light (sphere shading)
+  const HL = [214, 216, 220], MA = [148, 154, 168]; // highlands / maria (thanda grey, halka neela, kam contrast)
+  const y0 = Math.floor(BC - R - 1), y1 = Math.ceil(BC + R + 1);
+
+  for (let py = y0; py < y1; py++) {
+    // is row ko chhoone wale craters hi dekho (baaki skip = tez)
+    const yRow = (py + 0.5 - BC) / R;
+    let nA = 0;
+    for (let ci = 0; ci < NC; ci++) if (Math.abs(yRow - cSY[ci]) <= cSR[ci]) active[nA++] = ci;
+    for (let pxi = y0; pxi < y1; pxi++) {
+      const x = (pxi + 0.5 - BC) / R, y = (py + 0.5 - BC) / R;
+      const r = Math.sqrt(x * x + y * y);
+      const alpha = Math.min(1, (1 - r) * R + 0.5); // kinara anti-aliased
+      if (alpha <= 0) continue;
+      const z = Math.sqrt(Math.max(0, 1 - r * r));
+      const lat = Math.asin(Math.max(-1, Math.min(1, -y))), cosLat = Math.cos(lat);
+      const latD = lat * DEG, lonD = Math.atan2(x, z) * DEG;
+
+      // maria mask (noise se kinare tedhe-medhe)
+      const warp = (fbm(lonD * 0.045 + 50, latD * 0.045 + 20) - 0.5) * 1.1;
+      let mare = 0;
+      for (let m = 0; m < NM; m++) {
+        const dx = (lonD - mL[m]) * mRL[m], dy = (latD - mT[m]) * mRT[m];
+        const t = 1 - smooth(0.35, 1.25, Math.sqrt(dx * dx + dy * dy) + warp);
+        mare = mare + t - mare * t; // narm jod (blobs aapas me ghul jaate hain)
+      }
+      const n1 = fbm(lonD * 0.09 + 10, latD * 0.09 + 3);
+      mare *= 0.7 + 0.45 * n1;
+      if (mare > 1) mare = 1;
+
+      // craters
+      let shade = 0;
+      for (let a = 0; a < nA; a++) {
+        const ci = active[a];
+        if (Math.abs(x - cSX[ci]) > cSR[ci]) continue;
+        const dLat = latD - cT[ci];
+        const reach = cReach[ci];
+        if (dLat > reach || dLat < -reach) continue;
+        const dLon = (lonD - cL[ci]) * cosLat;
+        if (dLon > reach || dLon < -reach) continue;
+        const cr = cR[ci], floorDark = cDark[ci];
+        const dist = Math.sqrt(dLon * dLon + dLat * dLat) / cr;
+        if (dist < 1.3) {
+          const inv = 1 / (dist * cr + 1e-6);
+          const toLight = dLon * inv * LX + (-dLat * inv) * LY;
+          if (dist < 1) {
+            shade -= floorDark * (1 - 0.4 * dist * dist);                       // gehra farsh
+            shade -= 0.24 * Math.max(0, toLight) * smooth(0.4, 0.97, dist);     // roshni wali taraf ki andar ki deewar = parchhai
+            shade += 0.12 * Math.max(0, -toLight) * smooth(0.5, 0.97, dist);    // samne wali deewar chamakti hai
+            if (!floorDark) shade += 0.18 * (1 - dist);                          // Aristarchus jaisa chamkila
+          } else {
+            const rim = 1 - Math.abs(dist - 1.08) / 0.2;                         // halka ujla rim
+            if (rim > 0) shade += rim * (0.08 + 0.06 * toLight);
+          }
+        }
+      }
+
+      // rang: highlands/maria mix + halki brightness variation + dana (grain)
+      const grain = 0.96 + 0.08 * noise(lonD * 0.7 + 3, latD * 0.7 + 9);
+      const vary = (0.9 + 0.2 * n1) * grain;
+      // sphere shading: kinare thode gehre + roshni ki taraf halka ujla
+      const ndl = Math.max(0, x * L3[0] + y * L3[1] + z * L3[2]);
+      const sphere = (0.72 + 0.28 * Math.sqrt(Math.sqrt(z))) * (0.92 + 0.1 * ndl);
+      const k = (1 + shade) * vary * sphere;
+      const i4 = (py * B + pxi) * 4;
+      for (let ch = 0; ch < 3; ch++) {
+        const v = (HL[ch] + (MA[ch] - HL[ch]) * mare) * k;
+        px[i4 + ch] = v > 255 ? 255 : v;
+      }
+      px[i4 + 3] = alpha * 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+
+  // chamkili rays (Tycho / Copernicus / Kepler): ek hi baar patli fading dhaariyan, sirf chaand ke upar (source-atop)
+  g.globalCompositeOperation = 'source-atop';
+  for (const c of CRATERS) {
+    if (!c[3]) continue;
+    const lo = c[0] / DEG, la = c[1] / DEG, len = c[3][1], str = c[3][2];
+    const sx = BC + Math.cos(la) * Math.sin(lo) * R, sy = BC - Math.sin(la) * R;
+    const fx = (Math.cos(lo) * R) / DEG, fy = (Math.cos(la) * R) / DEG; // px per degree (kinare par chhota)
+    const crx = c[2] * fx, cry = c[2] * fy, crm = (crx + cry) / 2;
+    const hg = g.createRadialGradient(sx, sy, crm, sx, sy, crm * 2.8); // rim ke bahar halka ujla ghera
+    hg.addColorStop(0, `rgba(248,250,255,${0.45 * str})`);
+    hg.addColorStop(1, 'rgba(248,250,255,0)');
+    g.fillStyle = hg;
+    g.fillRect(sx - crm * 3, sy - crm * 3, crm * 6, crm * 6);
+    const dirs = c[5];
+    for (let j = 0; j < dirs.length; j += 2) {
+      const dx = dirs[j], dy = -dirs[j + 1];
+      const bx = sx + dx * crx, by = sy + dy * cry;                       // rim se shuru
+      const ex = sx + dx * crx * len * (0.7 + 0.3 * hash(j, 99)), ey = sy + dy * cry * len * (0.7 + 0.3 * hash(j, 99));
+      const w = crm * 0.32, nl = Math.hypot(ey - by, ex - bx) || 1;
+      const ox = (-(ey - by) / nl) * w, oy = ((ex - bx) / nl) * w;
+      const lg = g.createLinearGradient(bx, by, ex, ey);
+      lg.addColorStop(0, `rgba(248,250,255,${0.55 * str})`);
+      lg.addColorStop(1, 'rgba(248,250,255,0)');
+      g.fillStyle = lg;
+      g.beginPath();
+      g.moveTo(bx + ox, by + oy);
+      g.lineTo(ex, ey);
+      g.lineTo(bx - ox, by - oy);
+      g.closePath();
+      g.fill();
+    }
+  }
+  g.globalCompositeOperation = 'source-over';
   return { glow, body, S };
 }
 

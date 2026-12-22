@@ -16,6 +16,8 @@ export class GameEngine {
     this.ctx = canvas.getContext('2d');
     this.running = false;
     this.paused = false;
+    this.countdownEnd = 0;   // Resume ke baad 3-2-1 kab khatam hoga (performance.now time)
+    this.countdownValue = 0;
     this.lastTime = 0;
     this.accumulator = 0;
     this.fixedTimeStep = 1000 / 60;
@@ -65,6 +67,7 @@ export class GameEngine {
       onCoinCollect: null,
       onLifeChange: null,
       onStateChange: null,
+      onCountdown: null,
     };
   }
 
@@ -97,7 +100,17 @@ export class GameEngine {
 
   _handleVisibilityChange() {
     if (document.hidden) {
-      this.pause();
+      if (this.gameState === 'playing') {
+        this.pause();
+      } else if (this.gameState === 'countdown') {
+        // countdown ke beech app band hua to wapas pause menu par
+        this.gameState = 'paused';
+        this._notifyStateChange('paused');
+      }
+    } else {
+      // Wapas aane par: dt jump na ho aur AudioContext jag jaye. Pause menu se Resume hoga.
+      this.lastTime = performance.now();
+      audioManager.resume();
     }
   }
 
@@ -157,7 +170,7 @@ export class GameEngine {
       if (this.gameState === 'playing') {
         this.pause();
       } else if (this.gameState === 'paused') {
-        this.resume();
+        this.resumeWithCountdown();
       }
     }
   }
@@ -382,12 +395,37 @@ export class GameEngine {
     audioManager.pauseMusic();
   }
 
-  resume() {
+  // Pause menu ka Resume: 3-2-1 tak game ruka rahega (render chalta hai, update nahi), phir resume()
+  resumeWithCountdown() {
     if (this.gameState !== 'paused') return;
+    this.gameState = 'countdown';
+    this.countdownEnd = performance.now() + 3000;
+    this.countdownValue = 3;
+    audioManager.resume(); // button tap ke andar hi AudioContext jagao
+    this._notifyStateChange('countdown');
+    this._notifyCountdown(3);
+  }
+
+  _tickCountdown() {
+    const left = this.countdownEnd - performance.now();
+    if (left <= 0) {
+      this.resume();
+      return;
+    }
+    const n = Math.ceil(left / 1000);
+    if (n !== this.countdownValue) {
+      this.countdownValue = n;
+      this._notifyCountdown(n);
+    }
+  }
+
+  resume() {
+    if (this.gameState !== 'paused' && this.gameState !== 'countdown') return;
     this.gameState = 'playing';
     this.paused = false;
     this._notifyStateChange('playing');
     this.lastTime = performance.now();
+    audioManager.resume(); // suspended AudioContext ko jagao
     audioManager.resumeMusic();
   }
 
@@ -415,6 +453,7 @@ export class GameEngine {
     const dt = Math.min((currentTime - this.lastTime) / 1000, 0.05);
     this.lastTime = currentTime;
 
+    if (this.gameState === 'countdown') this._tickCountdown();
     this._update(dt);
     this._render();
 
@@ -942,6 +981,16 @@ export class GameEngine {
 
   onStateChange(callback) {
     this.callbacks.onStateChange = callback;
+  }
+
+  onCountdown(callback) {
+    this.callbacks.onCountdown = callback;
+  }
+
+  _notifyCountdown(n) {
+    if (this.callbacks.onCountdown) {
+      this.callbacks.onCountdown(n);
+    }
   }
 
   _notifyGameOver(score, bestScore, runCoins) {

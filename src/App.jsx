@@ -53,6 +53,8 @@ export default function App() {
   });
 
   const previousScreenRef = useRef(SCREENS.MENU);
+  // Pause menu ka Restart: GameplayScreen ko naye key se remount = bilkul naya run (pehle jaisa)
+  const [gameKey, setGameKey] = useState(0);
 
   useEffect(() => {
     const unsubBirds = persistence.subscribe(STORAGE_KEYS.unlockedBirds, () => {
@@ -149,17 +151,13 @@ export default function App() {
     navigateTo(SCREENS.MENU);
   }, [navigateTo]);
 
-  const handlePause = useCallback(() => {
-    navigateTo(SCREENS.PAUSE);
-  }, [navigateTo]);
-
   const handleResume = useCallback(() => {
     navigateTo(SCREENS.GAMEPLAY);
   }, [navigateTo]);
 
   const handleRestart = useCallback(() => {
-    navigateTo(SCREENS.GAMEPLAY);
-  }, [navigateTo]);
+    setGameKey((k) => k + 1);
+  }, []);
 
   const handleHome = useCallback(() => {
     navigateTo(SCREENS.MENU);
@@ -242,12 +240,16 @@ export default function App() {
       case SCREENS.GAMEPLAY:
         return (
           <GameplayScreen
+            key={gameKey}
             selectedBird={selectedBird}
             selectedWorld={selectedWorld}
             totalCoins={totalCoins}
             bestScore={bestScore}
-            onPause={handlePause}
             onGameOver={handleGameOver}
+            soundEnabled={soundEnabled}
+            musicEnabled={musicEnabled}
+            onRestart={handleRestart}
+            onHome={handleHome}
           />
         );
 
