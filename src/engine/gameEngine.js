@@ -37,6 +37,13 @@ export class GameEngine {
     this.bird = null;
     this.pipes = [];
     this.coins = [];
+    this.mysteryBoxes = [];
+    this.hearts = [];
+    this.floatingTexts = [];
+    this.mysteryBoxSize = 28;
+    this.heartSize = 28;
+    this.nextMysteryBoxScore = 45;
+    this.nextHeartScore = null;
     this.particles = [];
     this.environment = null;
 
@@ -125,8 +132,8 @@ export class GameEngine {
 
     this.scale = Math.min(this.width / baseWidth, this.height / baseHeight);
 
-    this.canvas.width = this.width * this.dpr;
-    this.canvas.height = this.height * this.dpr;
+    this.canvas.width = Math.round(this.width * this.dpr);
+    this.canvas.height = Math.round(this.height * this.dpr);
     this.canvas.style.width = `${this.width}px`;
     this.canvas.style.height = `${this.height}px`;
 
@@ -239,6 +246,7 @@ export class GameEngine {
   _resetGame() {
     this._applyPhysicsPrefs();
     this.score = 0;
+    this.environment?.setScore?.(0);
     this.runCoins = 0;
     this.currentLives = this.birdLives;
     this.invincible = false;
@@ -247,6 +255,11 @@ export class GameEngine {
     this.isColliding = false;
     this.pipes = [];
     this.coins = [];
+    this.mysteryBoxes = [];
+    this.hearts = [];
+    this.floatingTexts = [];
+    this.nextMysteryBoxScore = 45;
+    this.nextHeartScore = null;
     this.particles = [];
     this.pipeSpawnTimer = GAME_CONFIG.pipe.initialDelay / this.speedFactor;
     this.pipeSpeed = this.startPipeSpeed;
@@ -450,7 +463,8 @@ export class GameEngine {
   _gameLoop(currentTime) {
     if (!this.running) return;
 
-    const dt = Math.min((currentTime - this.lastTime) / 1000, 0.05);
+    const rawDt = (currentTime - this.lastTime) / 1000;
+    const dt = Math.min(Math.max(rawDt, 0), 0.05); // negative dt se pipe ulta (right) nahi jhulega
     this.lastTime = currentTime;
 
     if (this.gameState === 'countdown') this._tickCountdown();
@@ -472,7 +486,10 @@ export class GameEngine {
 
     this._updatePipes(dt);
     this._updateCoins(dt);
+    this._updateMysteryBoxes(dt);
+    this._updateHearts(dt);
     this._updateParticles(dt);
+    this._updateFloatingTexts(dt);
     this._updateEnvironment(dt);
     this._updateDifficulty(dt);
     this._checkCollisions();
@@ -539,16 +556,54 @@ export class GameEngine {
     const gapCenter = minY + Math.random() * (maxY - minY);
     const pipeX = this.width / this.scale + GAME_CONFIG.pipe.width;
 
+    // Sirf 2+ lives wale birds ke liye: 1 life khone ke 50 pipes baad heart aata hai
+    const spawnHeart =
+      this.birdLives > 1 &&
+      this.currentLives < this.birdLives &&
+      this.nextHeartScore !== null &&
+      this.score >= this.nextHeartScore &&
+      this.hearts.length === 0;
+    const spawnMysteryBox = !spawnHeart && this.score >= this.nextMysteryBoxScore;
     const pipe = {
       x: pipeX,
       gapCenter,
       gapHeight: this.pipeGapHeight,
       scored: false,
-      hasCoin: Math.random() < GAME_CONFIG.coin.spawnChance,
+      hasCoin: !spawnHeart && !spawnMysteryBox && Math.random() < GAME_CONFIG.coin.spawnChance,
       coinY: 0,
     };
 
-    if (pipe.hasCoin) {
+    if (spawnHeart) {
+      // Agar miss ho jaye aur life abhi bhi kam ho, to 50 pipes baad dubara aayega
+      this.nextHeartScore = this.score + 50;
+      const hMinY = pipe.gapCenter - pipe.gapHeight / 2 + this.heartSize + 8;
+      const hMaxY = pipe.gapCenter + pipe.gapHeight / 2 - this.heartSize;
+      const heartY = hMaxY > hMinY
+        ? hMinY + Math.random() * (hMaxY - hMinY)
+        : pipe.gapCenter;
+
+      this.hearts.push({
+        x: pipeX,
+        y: heartY,
+        collected: false,
+        phase: Math.random() * Math.PI * 2,
+      });
+    } else if (spawnMysteryBox) {
+      // Har 45 pipes cross karne ke baad ek mystery box (is pipe me coin nahi aayega)
+      this.nextMysteryBoxScore += 45;
+      const boxMinY = pipe.gapCenter - pipe.gapHeight / 2 + this.mysteryBoxSize + 8;
+      const boxMaxY = pipe.gapCenter + pipe.gapHeight / 2 - this.mysteryBoxSize;
+      const boxY = boxMaxY > boxMinY
+        ? boxMinY + Math.random() * (boxMaxY - boxMinY)
+        : pipe.gapCenter;
+
+      this.mysteryBoxes.push({
+        x: pipeX,
+        y: boxY,
+        collected: false,
+        phase: Math.random() * Math.PI * 2,
+      });
+    } else if (pipe.hasCoin) {
       const coinMinY = pipe.gapCenter - pipe.gapHeight / 2 + GAME_CONFIG.coin.size + 10;
       const coinMaxY = pipe.gapCenter + pipe.gapHeight / 2 - GAME_CONFIG.coin.size;
       pipe.coinY = coinMinY + Math.random() * (coinMaxY - coinMinY);
@@ -571,6 +626,42 @@ export class GameEngine {
 
       if (coin.x + GAME_CONFIG.coin.size < -50) {
         this.coins.splice(i, 1);
+      }
+    }
+  }
+
+  _updateMysteryBoxes(dt) {
+    if (this.isColliding) return;
+    for (let i = this.mysteryBoxes.length - 1; i >= 0; i--) {
+      const box = this.mysteryBoxes[i];
+      box.x -= this.pipeSpeed * dt;
+
+      if (box.x + this.mysteryBoxSize < -50) {
+        this.mysteryBoxes.splice(i, 1);
+      }
+    }
+  }
+
+  _updateHearts(dt) {
+    if (this.isColliding) return;
+    for (let i = this.hearts.length - 1; i >= 0; i--) {
+      const heart = this.hearts[i];
+      heart.x -= this.pipeSpeed * dt;
+
+      if (heart.x + this.heartSize < -50) {
+        this.hearts.splice(i, 1);
+      }
+    }
+  }
+
+  _updateFloatingTexts(dt) {
+    for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = this.floatingTexts[i];
+      ft.y -= 42 * dt;
+      ft.life -= dt;
+      ft.alpha = Math.max(0, ft.life / ft.maxLife);
+      if (ft.life <= 0) {
+        this.floatingTexts.splice(i, 1);
       }
     }
   }
@@ -626,7 +717,7 @@ export class GameEngine {
 
       if (birdRect.x + birdRect.width > pipeLeft && birdRect.x < pipeRight) {
         if (birdRect.y < gapTop || birdRect.y + birdRect.height > gapBottom) {
-          // this._handleCollision();
+          this._handleCollision();
           return;
         }
       }
@@ -649,6 +740,38 @@ export class GameEngine {
       }
     }
 
+    for (let i = this.mysteryBoxes.length - 1; i >= 0; i--) {
+      const box = this.mysteryBoxes[i];
+      const r = this.mysteryBoxSize / 2 - 4;
+      const halfW = this.bird.width / 2;
+      const halfH = this.bird.height / 2;
+
+      const nearestX = Math.max(this.bird.x - halfW, Math.min(box.x, this.bird.x + halfW));
+      const nearestY = Math.max(this.bird.y - halfH, Math.min(box.y, this.bird.y + halfH));
+      const dx = box.x - nearestX;
+      const dy = box.y - nearestY;
+
+      if (dx * dx + dy * dy <= r * r) {
+        this._collectMysteryBox(i);
+      }
+    }
+
+    for (let i = this.hearts.length - 1; i >= 0; i--) {
+      const heart = this.hearts[i];
+      const r = this.heartSize / 2 - 4;
+      const halfW = this.bird.width / 2;
+      const halfH = this.bird.height / 2;
+
+      const nearestX = Math.max(this.bird.x - halfW, Math.min(heart.x, this.bird.x + halfW));
+      const nearestY = Math.max(this.bird.y - halfH, Math.min(heart.y, this.bird.y + halfH));
+      const dx = heart.x - nearestX;
+      const dy = heart.y - nearestY;
+
+      if (dx * dx + dy * dy <= r * r) {
+        this._collectHeart(i);
+      }
+    }
+
   }
 
   _checkBoundaries() {
@@ -661,7 +784,7 @@ export class GameEngine {
     const groundY = this.environment ? this.environment.getGroundY(canvasHeight) : canvasHeight - 65;
     if (this.bird.y + this.bird.collisionHeight / 2 > groundY) {
       this.bird.y = groundY - this.bird.collisionHeight / 2;
-      // this._handleCollision();
+      this._handleCollision();
     }
   }
 
@@ -672,6 +795,11 @@ export class GameEngine {
 
     this.currentLives--;
     this._notifyLifeChange(this.currentLives);
+
+    // 2+ lives wale bird ne life khoi -> agar pehle se timer nahi chal raha to 50 pipes baad heart
+    if (this.birdLives > 1 && this.currentLives > 0 && this.currentLives < this.birdLives && this.nextHeartScore === null) {
+      this.nextHeartScore = this.score + 50;
+    }
 
 
     // 1. Bird moves backwards approximately 10px
@@ -727,6 +855,8 @@ export class GameEngine {
     // Clear old pipes and uncollected coins from previous run
     this.pipes = [];
     this.coins = [];
+    this.mysteryBoxes = [];
+    this.hearts = [];
     this.pipeSpawnTimer = GAME_CONFIG.pipe.initialDelay / this.speedFactor;
   }
 
@@ -746,7 +876,7 @@ export class GameEngine {
     this._createCoinParticles(coin.x, coin.y);
   }
 
-  _createCoinParticles(x, y) {
+  _createCoinParticles(x, y, color = '#FFD700') {
     for (let i = 0; i < 8; i++) {
       const angle = (Math.PI * 2 * i) / 8;
       const speed = 50 + Math.random() * 100;
@@ -758,14 +888,66 @@ export class GameEngine {
         life: 0.3 + Math.random() * 0.3,
         maxLife: 0.6,
         alpha: 1,
-        color: '#FFD700',
+        color,
         size: 2 + Math.random() * 2,
       });
     }
   }
 
+  _collectHeart(index) {
+    const heart = this.hearts[index];
+    if (!heart || heart.collected) return;
+    heart.collected = true;
+    this.hearts.splice(index, 1);
+
+    if (this.currentLives < this.birdLives) {
+      this.currentLives++;
+      this._notifyLifeChange(this.currentLives);
+    }
+
+    // Lives full ho gayi to ab heart nahi aayega; abhi bhi kam ho to 50 pipes baad next heart
+    this.nextHeartScore = this.currentLives < this.birdLives ? this.score + 50 : null;
+
+    audioManager.playCoinCollect();
+    this._createCoinParticles(heart.x, heart.y, '#FF5C77');
+    this.floatingTexts.push({
+      x: heart.x,
+      y: heart.y - 14,
+      text: '+1 ♥',
+      life: 0.9,
+      maxLife: 0.9,
+      alpha: 1,
+    });
+  }
+
+  _collectMysteryBox(index) {
+    const box = this.mysteryBoxes[index];
+    if (!box || box.collected) return;
+    box.collected = true;
+    this.mysteryBoxes.splice(index, 1);
+
+    // 10 se 50 ke beech random coins
+    const reward = 10 + Math.floor(Math.random() * 41);
+    this.runCoins += reward;
+    this.coinsCollected += reward;
+    persistence.addCoins(reward);
+    this._notifyCoinChange(this.runCoins);
+
+    audioManager.playCoinCollect();
+    this._createCoinParticles(box.x, box.y);
+    this.floatingTexts.push({
+      x: box.x,
+      y: box.y - 14,
+      text: `+${reward}`,
+      life: 0.9,
+      maxLife: 0.9,
+      alpha: 1,
+    });
+  }
+
   _addScore(points) {
     this.score += points;
+    this.environment?.setScore?.(this.score);
     this._notifyScoreChange(this.score);
     audioManager.playPipeCross();
 
@@ -796,11 +978,18 @@ export class GameEngine {
     // Coins
     this._renderCoins(ctx);
 
+    // Mystery boxes
+    this._renderMysteryBoxes(ctx);
+
+    // Heart pickups
+    this._renderHearts(ctx);
+
     // 7: Bird & Collision stars
     this.bird.render(ctx);
 
     // 8: Foreground particles
     this._renderParticles(ctx);
+    this._renderFloatingTexts(ctx);
 
     // 9: Ground layer (in front of pipes and background)
     if (this.environment) {
@@ -842,34 +1031,21 @@ export class GameEngine {
     const pipeWidth = GAME_CONFIG.pipe.width;
     const capHeight = 32;
     const capExtra = 12; // 6px each side
+    const pxScale = this.dpr * this.scale || 1;
 
-    for (const pipe of this.pipes) {
-      const pipeLeft = pipe.x - pipeWidth / 2;
-      const gapTop = pipe.gapCenter - pipe.gapHeight / 2;
-      const gapBottom = pipe.gapCenter + pipe.gapHeight / 2;
+    // Gradients ek hi baar local space (0..pipeWidth) me banao -> har frame naye object nahi bante
+    // aur highlight stripe/border/gradient sab saath lock rehte hain (left-right shimmer khatam)
+    if (!this._pipeGradCache || this._pipeGradCache.world !== this.selectedWorld) {
+      const bodyGrad = ctx.createLinearGradient(0, 0, pipeWidth, 0);
+      bodyGrad.addColorStop(0, colors.shadow);
+      bodyGrad.addColorStop(0.18, colors.dark);
+      bodyGrad.addColorStop(0.38, colors.body);
+      bodyGrad.addColorStop(0.55, colors.highlight);
+      bodyGrad.addColorStop(0.70, colors.specular);
+      bodyGrad.addColorStop(0.85, colors.body);
+      bodyGrad.addColorStop(1, colors.shadow);
 
-      // Top Pipe Body
-      const topHeight = gapTop - capHeight;
-      if (topHeight > 0) {
-        const topGrad = ctx.createLinearGradient(pipeLeft, 0, pipeLeft + pipeWidth, 0);
-        topGrad.addColorStop(0, colors.shadow);
-        topGrad.addColorStop(0.18, colors.dark);
-        topGrad.addColorStop(0.38, colors.body);
-        topGrad.addColorStop(0.55, colors.highlight);
-        topGrad.addColorStop(0.70, colors.specular);
-        topGrad.addColorStop(0.85, colors.body);
-        topGrad.addColorStop(1, colors.shadow);
-        ctx.fillStyle = topGrad;
-        ctx.fillRect(pipeLeft, 0, pipeWidth, topHeight);
-
-        // Specular highlight stripe
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-        ctx.fillRect(pipeLeft + pipeWidth * 0.58, 0, pipeWidth * 0.1, topHeight);
-      }
-
-      // Top Pipe Cap Lip
-      const topCapY = gapTop - capHeight;
-      const capGrad = ctx.createLinearGradient(pipeLeft - capExtra / 2, 0, pipeLeft + pipeWidth + capExtra / 2, 0);
+      const capGrad = ctx.createLinearGradient(-capExtra / 2, 0, pipeWidth + capExtra / 2, 0);
       capGrad.addColorStop(0, colors.shadow);
       capGrad.addColorStop(0.18, colors.dark);
       capGrad.addColorStop(0.38, colors.cap);
@@ -878,44 +1054,64 @@ export class GameEngine {
       capGrad.addColorStop(0.85, colors.cap);
       capGrad.addColorStop(1, colors.shadow);
 
+      this._pipeGradCache = { world: this.selectedWorld, bodyGrad, capGrad };
+    }
+    const { bodyGrad, capGrad } = this._pipeGradCache;
+
+    for (const pipe of this.pipes) {
+      // Screen device-pixel par snap -> poora pipe ek solid piece ki tarah smooth chalega
+      const pipeLeft = Math.round((pipe.x - pipeWidth / 2) * pxScale) / pxScale;
+      const gapTop = pipe.gapCenter - pipe.gapHeight / 2;
+      const gapBottom = pipe.gapCenter + pipe.gapHeight / 2;
+
+      ctx.save();
+      ctx.translate(pipeLeft, 0);
+
+      // Top Pipe Body
+      const topHeight = gapTop - capHeight;
+      if (topHeight > 0) {
+        ctx.fillStyle = bodyGrad;
+        ctx.fillRect(0, 0, pipeWidth, topHeight);
+
+        // Specular highlight stripe
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.fillRect(pipeWidth * 0.58, 0, pipeWidth * 0.1, topHeight);
+      }
+
+      // Top Pipe Cap Lip
+      const topCapY = gapTop - capHeight;
       ctx.fillStyle = capGrad;
       ctx.beginPath();
-      ctx.roundRect(pipeLeft - capExtra / 2, topCapY, pipeWidth + capExtra, capHeight, 4);
+      ctx.roundRect(-capExtra / 2, topCapY, pipeWidth + capExtra, capHeight, 4);
       ctx.fill();
 
       // Cap inner lip line
       ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-      ctx.fillRect(pipeLeft - capExtra / 2 + 2, gapTop - 3, pipeWidth + capExtra - 4, 3);
+      ctx.fillRect(-capExtra / 2 + 2, gapTop - 3, pipeWidth + capExtra - 4, 3);
 
       // Bottom Pipe Cap Lip
       ctx.fillStyle = capGrad;
       ctx.beginPath();
-      ctx.roundRect(pipeLeft - capExtra / 2, gapBottom, pipeWidth + capExtra, capHeight, 4);
+      ctx.roundRect(-capExtra / 2, gapBottom, pipeWidth + capExtra, capHeight, 4);
       ctx.fill();
 
       // Cap inner lip line
       ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-      ctx.fillRect(pipeLeft - capExtra / 2 + 2, gapBottom, pipeWidth + capExtra - 4, 3);
+      ctx.fillRect(-capExtra / 2 + 2, gapBottom, pipeWidth + capExtra - 4, 3);
 
       // Bottom Pipe Body (extends down through ground)
       const bottomBodyY = gapBottom + capHeight;
       const bottomHeight = Math.max(0, canvasHeight - bottomBodyY);
       if (bottomHeight > 0) {
-        const bottomGrad = ctx.createLinearGradient(pipeLeft, 0, pipeLeft + pipeWidth, 0);
-        bottomGrad.addColorStop(0, colors.shadow);
-        bottomGrad.addColorStop(0.18, colors.dark);
-        bottomGrad.addColorStop(0.38, colors.body);
-        bottomGrad.addColorStop(0.55, colors.highlight);
-        bottomGrad.addColorStop(0.70, colors.specular);
-        bottomGrad.addColorStop(0.85, colors.body);
-        bottomGrad.addColorStop(1, colors.shadow);
-        ctx.fillStyle = bottomGrad;
-        ctx.fillRect(pipeLeft, bottomBodyY, pipeWidth, bottomHeight);
+        ctx.fillStyle = bodyGrad;
+        ctx.fillRect(0, bottomBodyY, pipeWidth, bottomHeight);
 
         // Specular highlight stripe
         ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-        ctx.fillRect(pipeLeft + pipeWidth * 0.58, bottomBodyY, pipeWidth * 0.1, bottomHeight);
+        ctx.fillRect(pipeWidth * 0.58, bottomBodyY, pipeWidth * 0.1, bottomHeight);
       }
+
+      ctx.restore();
     }
   }
 
@@ -946,6 +1142,197 @@ export class GameEngine {
         ctx.restore();
       }
     }
+  }
+
+  _buildMysteryBoxSprite() {
+    // Ek hi baar offscreen canvas par mystery box sprite banate hain -> zero lag
+    const S = 96;
+    const c = document.createElement('canvas');
+    c.width = S;
+    c.height = S;
+    const g = c.getContext('2d');
+
+    // Soft golden aura behind box
+    const aura = g.createRadialGradient(S / 2, S / 2, 16, S / 2, S / 2, 46);
+    aura.addColorStop(0, 'rgba(255, 215, 70, 0.55)');
+    aura.addColorStop(0.65, 'rgba(255, 190, 40, 0.16)');
+    aura.addColorStop(1, 'rgba(255, 190, 40, 0)');
+    g.fillStyle = aura;
+    g.fillRect(0, 0, S, S);
+
+    const bx = 14, by = 14, bw = 68, bh = 68, rad = 12;
+
+    // Outer dark crisp outline
+    g.fillStyle = '#1E1033';
+    g.beginPath();
+    g.roundRect(bx - 3, by - 3, bw + 6, bh + 6, rad + 2);
+    g.fill();
+
+    // Gold metallic frame
+    const frameGrad = g.createLinearGradient(bx, by, bx, by + bh);
+    frameGrad.addColorStop(0, '#FFF1A8');
+    frameGrad.addColorStop(0.35, '#FFC938');
+    frameGrad.addColorStop(0.75, '#E09100');
+    frameGrad.addColorStop(1, '#9E5B00');
+    g.fillStyle = frameGrad;
+    g.beginPath();
+    g.roundRect(bx, by, bw, bh, rad);
+    g.fill();
+
+    // Inner deep royal-purple glossy panel
+    const ix = bx + 7, iy = by + 7, iw = bw - 14, ih = bh - 14;
+    const panelGrad = g.createLinearGradient(ix, iy, ix, iy + ih);
+    panelGrad.addColorStop(0, '#8E3BFF');
+    panelGrad.addColorStop(0.45, '#5B1FBF');
+    panelGrad.addColorStop(1, '#32106F');
+    g.fillStyle = panelGrad;
+    g.beginPath();
+    g.roundRect(ix, iy, iw, ih, 8);
+    g.fill();
+
+    // Glossy top sheen inside panel
+    const sheen = g.createLinearGradient(ix, iy, ix, iy + ih * 0.45);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.28)');
+    sheen.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = sheen;
+    g.beginPath();
+    g.roundRect(ix + 2, iy + 2, iw - 4, ih * 0.42, 6);
+    g.fill();
+
+    // Corner gold rivets
+    g.fillStyle = '#FFF5C2';
+    for (const [rx, ry] of [[bx + 5, by + 5], [bx + bw - 5, by + 5], [bx + 5, by + bh - 5], [bx + bw - 5, by + bh - 5]]) {
+      g.beginPath();
+      g.arc(rx, ry, 2.2, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // Bold golden "?" mark
+    g.font = '900 40px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineWidth = 5;
+    g.lineJoin = 'round';
+    g.strokeStyle = '#240C4A';
+    g.strokeText('?', S / 2, S / 2 + 2);
+    const qGrad = g.createLinearGradient(S / 2, 28, S / 2, 68);
+    qGrad.addColorStop(0, '#FFF9C4');
+    qGrad.addColorStop(0.5, '#FFD54F');
+    qGrad.addColorStop(1, '#FF9800');
+    g.fillStyle = qGrad;
+    g.fillText('?', S / 2, S / 2 + 2);
+
+    return c;
+  }
+
+  _renderMysteryBoxes(ctx) {
+    if (!this.mysteryBoxes.length) return;
+    if (!this._mysteryBoxSprite) {
+      this._mysteryBoxSprite = this._buildMysteryBoxSprite();
+    }
+    const drawSize = this.mysteryBoxSize + 10; // aura padding included
+    const now = performance.now() * 0.005;
+    for (const box of this.mysteryBoxes) {
+      if (box.collected) continue;
+      const bob = Math.sin(now + box.phase) * 3;
+      ctx.drawImage(
+        this._mysteryBoxSprite,
+        box.x - drawSize / 2,
+        box.y + bob - drawSize / 2,
+        drawSize,
+        drawSize
+      );
+    }
+  }
+
+  _buildHeartSprite() {
+    // Ek hi baar offscreen canvas par heart sprite banta hai -> zero lag
+    const S = 96;
+    const c = document.createElement('canvas');
+    c.width = S;
+    c.height = S;
+    const g = c.getContext('2d');
+
+    const aura = g.createRadialGradient(S / 2, S / 2, 12, S / 2, S / 2, 46);
+    aura.addColorStop(0, 'rgba(255, 80, 110, 0.52)');
+    aura.addColorStop(0.65, 'rgba(255, 60, 95, 0.14)');
+    aura.addColorStop(1, 'rgba(255, 60, 95, 0)');
+    g.fillStyle = aura;
+    g.fillRect(0, 0, S, S);
+
+    const drawHeart = () => {
+      g.beginPath();
+      g.moveTo(48, 76);
+      g.bezierCurveTo(48, 76, 16, 56, 16, 36);
+      g.bezierCurveTo(16, 22, 27, 16, 36, 16);
+      g.bezierCurveTo(42, 16, 46, 20, 48, 25);
+      g.bezierCurveTo(50, 20, 54, 16, 60, 16);
+      g.bezierCurveTo(69, 16, 80, 22, 80, 36);
+      g.bezierCurveTo(80, 56, 48, 76, 48, 76);
+      g.closePath();
+    };
+
+    // Crisp dark outline
+    drawHeart();
+    g.lineWidth = 8;
+    g.lineJoin = 'round';
+    g.strokeStyle = '#3B0818';
+    g.stroke();
+
+    // Glossy ruby-red heart fill
+    const grad = g.createLinearGradient(48, 16, 48, 76);
+    grad.addColorStop(0, '#FF8FA3');
+    grad.addColorStop(0.35, '#FF3B5C');
+    grad.addColorStop(1, '#B80F33');
+    drawHeart();
+    g.fillStyle = grad;
+    g.fill();
+
+    // Cute white shine highlight
+    g.fillStyle = 'rgba(255, 255, 255, 0.55)';
+    g.beginPath();
+    g.ellipse(31, 30, 7, 4.5, -0.55, 0, Math.PI * 2);
+    g.fill();
+
+    return c;
+  }
+
+  _renderHearts(ctx) {
+    if (!this.hearts.length) return;
+    if (!this._heartSprite) {
+      this._heartSprite = this._buildHeartSprite();
+    }
+    const drawSize = this.heartSize + 10;
+    const now = performance.now() * 0.005;
+    for (const heart of this.hearts) {
+      if (heart.collected) continue;
+      const bob = Math.sin(now + heart.phase) * 3;
+      ctx.drawImage(
+        this._heartSprite,
+        heart.x - drawSize / 2,
+        heart.y + bob - drawSize / 2,
+        drawSize,
+        drawSize
+      );
+    }
+  }
+
+  _renderFloatingTexts(ctx) {
+    if (!this.floatingTexts.length) return;
+    ctx.save();
+    ctx.font = '900 18px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 4;
+    ctx.lineJoin = 'round';
+    for (const ft of this.floatingTexts) {
+      ctx.globalAlpha = ft.alpha;
+      ctx.strokeStyle = 'rgba(20, 12, 40, 0.85)';
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = '#FFE45E';
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.restore();
   }
 
   _renderParticles(ctx) {

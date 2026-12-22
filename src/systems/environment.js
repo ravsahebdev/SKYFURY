@@ -105,9 +105,9 @@ function buildMoonSprites() {
   const glow = makeCanvas(S);
   let g = glow.getContext('2d');
   const gr = g.createRadialGradient(C, C, 0, C, C, C);
-  gr.addColorStop(0, 'rgba(190,205,255,0.62)');
-  gr.addColorStop(0.3, 'rgba(160,182,255,0.26)');
-  gr.addColorStop(0.65, 'rgba(150,175,255,0.07)');
+  gr.addColorStop(0, 'rgba(190,205,255,0.46)');
+  gr.addColorStop(0.3, 'rgba(160,182,255,0.18)');
+  gr.addColorStop(0.65, 'rgba(150,175,255,0.05)');
   gr.addColorStop(1, 'rgba(150,175,255,0)');
   g.fillStyle = gr;
   g.fillRect(0, 0, S, S);
@@ -241,9 +241,9 @@ function buildMoonSprites() {
       // rang: highlands/maria mix + halki brightness variation + dana (grain)
       const grain = 0.96 + 0.08 * noise(lonD * 0.7 + 3, latD * 0.7 + 9);
       const vary = (0.9 + 0.2 * n1) * grain;
-      // sphere shading: kinare thode gehre + roshni ki taraf halka ujla
+      // sphere shading: halki si shading (shadow kam rakhi hai taaki chaand saaf dikhe)
       const ndl = Math.max(0, x * L3[0] + y * L3[1] + z * L3[2]);
-      const sphere = (0.72 + 0.28 * Math.sqrt(Math.sqrt(z))) * (0.92 + 0.1 * ndl);
+      const sphere = (0.86 + 0.14 * Math.sqrt(Math.sqrt(z))) * (0.96 + 0.05 * ndl);
       const k = (1 + shade) * vary * sphere;
       const i4 = (py * B + pxi) * 4;
       for (let ch = 0; ch < 3; ch++) {
@@ -293,13 +293,46 @@ function buildMoonSprites() {
 
 const _celestialCache = {};
 
+// Midnight sky ke liye 10 chhote fixed stars (sirf TOP hisse me): [xFrac, yFrac, radiusPx, periodSec, phaseSec]
+// Score 20 par 2, 40 par 4, 60 par 6, 80 par 8, 100+ par 10 stars dheere-dheere aate-jaate hain.
+const NIGHT_STARS = [
+  [0.08, 0.08, 1.2, 4.6, 0.2],
+  [0.62, 0.11, 1.1, 5.4, 2.3],
+  [0.24, 0.06, 1.0, 5.0, 1.1],
+  [0.50, 0.17, 1.3, 4.8, 3.4],
+  [0.16, 0.19, 1.1, 6.0, 0.8],
+  [0.37, 0.12, 1.0, 4.4, 2.7],
+  [0.92, 0.07, 1.2, 5.6, 1.6],
+  [0.31, 0.21, 1.1, 5.2, 4.0],
+  [0.68, 0.20, 1.0, 4.9, 0.5],
+  [0.06, 0.16, 1.2, 5.8, 3.0],
+];
+
+function buildStarGlow() {
+  const S = 32, C = S / 2;
+  const c = makeCanvas(S);
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(C, C, 0, C, C, C);
+  gr.addColorStop(0, 'rgba(235,244,255,0.65)');
+  gr.addColorStop(0.35, 'rgba(180,210,255,0.22)');
+  gr.addColorStop(1, 'rgba(180,210,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, S, S);
+  return c;
+}
+
 export class Environment {
   constructor(worldId) {
     this.worldId = worldId;
     this.layers = [];
     this.worldConfig = GAME_CONFIG.worlds[worldId] || GAME_CONFIG.worlds.morning;
     this.time = 0;
+    this.score = 0;
     this._initLayers();
+  }
+
+  setScore(score) {
+    this.score = Math.max(0, score || 0);
   }
 
   _initLayers() {
@@ -617,6 +650,30 @@ export class Environment {
       ctx.drawImage(sp.core, -full / 2, -full / 2, full, full);
       ctx.restore();
     } else {
+      // Score ke hisaab se top par chhote fixed stars: 20 pipes -> 2, 40 -> 4, ..., 100+ -> 10
+      const visibleStars = Math.min(NIGHT_STARS.length, Math.floor(this.score / 20) * 2);
+      if (visibleStars > 0) {
+        const starGlow = (_celestialCache.starGlow ||= buildStarGlow());
+        ctx.save();
+        for (let i = 0; i < visibleStars; i++) {
+          const [fx, fy, r, period, phase] = NIGHT_STARS[i];
+          const raw = 0.5 - 0.5 * Math.cos(((t + phase) / period) * Math.PI * 2);
+          const w = raw * raw; // smooth fade-out -> fade-in (aate-jaate rahe)
+          if (w < 0.03) continue;
+          const sx = canvasWidth * fx;
+          const sy = canvasHeight * fy;
+          const gSize = r * (5.5 + 1.5 * w);
+          ctx.globalAlpha = 0.42 * w;
+          ctx.drawImage(starGlow, sx - gSize / 2, sy - gSize / 2, gSize, gSize);
+          ctx.fillStyle = '#EAF2FF';
+          ctx.globalAlpha = 0.62 * w;
+          ctx.beginPath();
+          ctx.arc(sx, sy, r * (0.8 + 0.2 * w), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
       const sp = (_celestialCache.moon ||= buildMoonSprites());
       const phase = (t % 2.8) / 2.8;
       const wave = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2); // 0 -> 1 -> 0
@@ -630,16 +687,16 @@ export class Environment {
       ctx.globalAlpha = 1;
       ctx.drawImage(sp.body, -full / 2, -full / 2, full, full);
       ctx.restore();
-      // do chhote tare (1.6s me jhilmil)
+      // do chhote tare (1.6s me halki jhilmil, kam glow)
       const stars = [[-38, -32, 0.2], [36, -24, 0.8]];
       ctx.save();
-      ctx.fillStyle = '#fff';
+      ctx.fillStyle = '#DCE8FF';
       for (const [dx, dy, delay] of stars) {
         const p = (((t + delay) % 3.2) / 1.6);
         const w = p <= 1 ? p : 2 - p; // alternate
-        ctx.globalAlpha = 0.4 + 0.6 * w;
+        ctx.globalAlpha = 0.18 + 0.34 * w;
         ctx.beginPath();
-        ctx.arc(cx + dx, cy + dy, 1.6 * (0.7 + 0.3 * w), 0, Math.PI * 2);
+        ctx.arc(cx + dx, cy + dy, 1.4 * (0.75 + 0.25 * w), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
