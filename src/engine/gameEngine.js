@@ -491,7 +491,7 @@ export class GameEngine {
     this._updateParticles(dt);
     this._updateFloatingTexts(dt);
     this._updateEnvironment(dt);
-    this._updateDifficulty(dt);
+    // Speed aur pipe gap ab poori game me constant rehte hain (difficulty ramp band)
     this._checkCollisions();
     this._checkBoundaries();
   }
@@ -512,6 +512,8 @@ export class GameEngine {
       if (this.collisionEffect.timer <= 0) {
         this.collisionEffect.active = false;
         this.collisionEffect = null;
+
+        if (!this.isColliding) return; // Non-fatal hit ke stars khatam -> respawn/reset nahi karna
 
         if (this.currentLives > 0) {
           this._respawnBird();
@@ -705,20 +707,23 @@ export class GameEngine {
   }
 
   _checkCollisions() {
-    if (this.invincible || !this.bird.alive || this.isColliding) return;
+    if (!this.bird.alive || this.isColliding) return;
 
     const birdRect = this.bird.getCollisionRect();
 
-    for (const pipe of this.pipes) {
-      const pipeLeft = pipe.x - GAME_CONFIG.pipe.width / 2;
-      const pipeRight = pipe.x + GAME_CONFIG.pipe.width / 2;
-      const gapTop = pipe.gapCenter - pipe.gapHeight / 2;
-      const gapBottom = pipe.gapCenter + pipe.gapHeight / 2;
+    // 2s invincibility ke dauran pipe collision skip (par coins / mystery box / heart collect honge)
+    if (!this.invincible) {
+      for (const pipe of this.pipes) {
+        const pipeLeft = pipe.x - GAME_CONFIG.pipe.width / 2;
+        const pipeRight = pipe.x + GAME_CONFIG.pipe.width / 2;
+        const gapTop = pipe.gapCenter - pipe.gapHeight / 2;
+        const gapBottom = pipe.gapCenter + pipe.gapHeight / 2;
 
-      if (birdRect.x + birdRect.width > pipeLeft && birdRect.x < pipeRight) {
-        if (birdRect.y < gapTop || birdRect.y + birdRect.height > gapBottom) {
-          this._handleCollision();
-          return;
+        if (birdRect.x + birdRect.width > pipeLeft && birdRect.x < pipeRight) {
+          if (birdRect.y < gapTop || birdRect.y + birdRect.height > gapBottom) {
+            this._handleCollision();
+            return;
+          }
         }
       }
     }
@@ -790,17 +795,32 @@ export class GameEngine {
 
   _handleCollision() {
     if (this.isColliding || this.invincible) return;
-    this.isColliding = true;
-    audioManager.playCollision();
 
     this.currentLives--;
     this._notifyLifeChange(this.currentLives);
 
-    // 2+ lives wale bird ne life khoi -> agar pehle se timer nahi chal raha to 50 pipes baad heart
-    if (this.birdLives > 1 && this.currentLives > 0 && this.currentLives < this.birdLives && this.nextHeartScore === null) {
-      this.nextHeartScore = this.score + 50;
+    // Agar abhi bhi 1 ya zyada life bachi hai:
+    // koi sound/particles/knockback/freeze/respawn nahi — sirf stars + 2s invincibility (pipes aage jaate rahenge)
+    if (this.currentLives > 0) {
+      if (this.birdLives > 1 && this.currentLives < this.birdLives && this.nextHeartScore === null) {
+        this.nextHeartScore = this.score + 50;
+      }
+      this.invincible = true;
+      this.invincibilityTimer = 2000;
+      this.collisionEffect = {
+        active: true,
+        timer: GAME_CONFIG.bird.collisionStarDuration,
+        duration: GAME_CONFIG.bird.collisionStarDuration,
+        stars: Array.from({ length: GAME_CONFIG.bird.collisionStarsCount }, (_, i) => ({
+          angle: (i / GAME_CONFIG.bird.collisionStarsCount) * Math.PI * 2,
+        })),
+      };
+      return;
     }
 
+    // Aakhiri life khatam (0): normal collision animation + Game Over
+    this.isColliding = true;
+    audioManager.playCollision();
 
     // 1. Bird moves backwards approximately 10px
     this.bird.x = Math.max(20, this.bird.x - GAME_CONFIG.bird.collisionKnockback);
