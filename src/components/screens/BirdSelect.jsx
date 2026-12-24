@@ -104,12 +104,13 @@ export function BirdSelect({ selectedBird, onSelect, onBack, totalCoins }) {
                 disabled={cannotBuy}
                 onClick={() => handleSelect(bird.id)}
                 style={{ animationDelay: `${80 + i * 80}ms` }}
-                className={`sf-rise flex w-full items-center justify-between gap-3 rounded-[20px] bg-dark-surface-container p-4 text-left transition-transform duration-100 enabled:active:scale-[0.98] ${
-                  isSelected
-                    ? "selected-glow border-2 border-gold-core"
-                    : "specular-card border border-dark-surface-bright"
-                } ${cannotBuy ? "opacity-70" : ""}`}
+                className={`sf-rise bird-select-card bird-select-card--${bird.id in TIERS ? bird.id : "classic"} flex w-full items-center justify-between gap-3 rounded-[20px] p-4 text-left transition-transform duration-100 enabled:active:scale-[0.98] ${
+                  isSelected ? "bird-select-card--selected" : ""
+                } ${cannotBuy ? "opacity-75" : ""}`}
               >
+                {/* Translucent veil above decorative CSS background & below content */}
+                <div aria-hidden="true" className="bird-select-card-veil" />
+
                 <div className="flex min-w-0 items-center gap-4">
                   {/* Bird image */}
                   <div
@@ -133,18 +134,18 @@ export function BirdSelect({ selectedBird, onSelect, onBack, totalCoins }) {
                   {/* Info */}
                   <div className="flex min-w-0 flex-col items-start gap-1">
                     <span
-                      className={`inline-flex items-center rounded-full border px-2 py-1 font-grotesk text-label-sm uppercase ${tier.tagClass}`}
+                      className={`bird-select-card-text inline-flex items-center rounded-full border px-2 py-1 font-grotesk text-label-sm uppercase ${tier.tagClass}`}
                     >
                       {tier.tag}
                     </span>
-                    <h2 className="max-w-full truncate font-grotesk text-headline-md text-dark-on-surface">
+                    <h2 className="bird-select-card-text max-w-full truncate font-grotesk text-headline-md text-dark-on-surface">
                       {bird.name}
                     </h2>
                     <div className="flex items-center gap-1">
                       {Array.from({ length: bird.lives || 1 }, (_, idx) => (
-                        <Icon key={idx} name="favorite" fill className="h-3.5 w-3.5 text-crimson-core" />
+                        <Icon key={idx} name="favorite" fill className="h-3.5 w-3.5 text-crimson-core drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)]" />
                       ))}
-                      <span className="font-ubuntu text-body-sm text-dark-on-surface-variant">
+                      <span className="bird-select-card-text font-ubuntu text-body-sm text-dark-on-surface-variant">
                         {bird.lives} {bird.lives === 1 ? "Life" : "Lives"}
                       </span>
                     </div>

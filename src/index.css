@@ -366,3 +366,163 @@
     transform: translate(-50%, -50%) scale(1.05) rotate(360deg);
   }
 }
+
+/* ===== Bird Selection Cards (pure CSS, 3 unique themes, reduced outer shadow) ===== */
+.bird-select-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1.5px solid transparent;
+  background-color: #070d24;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 6px 14px rgba(4, 8, 22, 0.38);
+}
+
+.bird-select-card--selected {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 204, 0.3),
+    0 0 12px rgba(255, 184, 0, 0.2),
+    0 8px 18px rgba(4, 8, 22, 0.45);
+}
+
+/* Shared pseudo-element base (below veil & content) */
+.bird-select-card::before,
+.bird-select-card::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Subtle veil: sirf beech ke text ke peeche halka dark, kinare ki glowing lines saaf dikhein */
+.bird-select-card-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(6, 10, 24, 0.12) 0%,
+    rgba(6, 10, 24, 0.32) 44%,
+    rgba(6, 10, 24, 0.12) 100%
+  );
+}
+
+/* Keep all content cleanly above veil and decorative streaks */
+.bird-select-card > :not(.bird-select-card-veil) {
+  position: relative;
+  z-index: 2;
+}
+
+.bird-select-card-text {
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85), 0 0 10px rgba(0, 0, 0, 0.5);
+}
+
+/* --- 1. CLASSIC: Deep Navy + Electric Blue & Warm Gold --- */
+.bird-select-card--classic {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 52%),
+    radial-gradient(ellipse 95% 110% at 96% 175%, transparent 66.2%, rgba(255, 198, 72, 0.65) 67%, rgba(255, 154, 24, 0.2) 68.2%, transparent 70%),
+    radial-gradient(ellipse 58% 72% at 24% 112%, rgba(22, 148, 255, 0.4) 0%, rgba(16, 92, 220, 0.18) 42%, transparent 74%),
+    radial-gradient(ellipse 42% 65% at 88% -8%, rgba(255, 178, 38, 0.38) 0%, rgba(214, 118, 12, 0.14) 46%, transparent 76%),
+    radial-gradient(ellipse 46% 56% at 84% 114%, rgba(255, 156, 26, 0.32) 0%, transparent 74%),
+    linear-gradient(118deg, #060e2a 0%, #091840 38%, #0b1130 68%, #18102c 100%),
+    linear-gradient(135deg, #fff0a8 0%, #ffb800 28%, #8f6115 54%, #ffd76a 78%, #ffb800 100%);
+  background-origin: padding-box, padding-box, padding-box, padding-box, padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, padding-box, padding-box, padding-box, padding-box, border-box;
+}
+
+.bird-select-card--classic::before {
+  left: -18%;
+  bottom: -145%;
+  width: 108%;
+  height: 215%;
+  border-radius: 50%;
+  border-top: 2px solid rgba(92, 208, 255, 0.9);
+  box-shadow: 0 -3px 16px rgba(38, 162, 255, 0.65), 0 -1px 6px rgba(125, 226, 255, 0.55), inset 0 3px 14px rgba(72, 196, 255, 0.38);
+  transform: rotate(9deg);
+}
+
+.bird-select-card--classic::after {
+  right: -12%;
+  top: -135%;
+  width: 68%;
+  height: 205%;
+  border-radius: 50%;
+  border-bottom: 2px solid rgba(255, 214, 102, 0.9);
+  box-shadow: 0 3px 16px rgba(255, 166, 28, 0.65), 0 1px 6px rgba(255, 232, 148, 0.5), inset 0 -3px 12px rgba(255, 214, 112, 0.35);
+  transform: rotate(-16deg);
+}
+
+/* --- 2. PREMIUM: Deep Indigo-Teal + Cyan Ice & Soft Violet --- */
+.bird-select-card--premium {
+  background-image:
+    linear-gradient(180deg, rgba(220, 245, 255, 0.07) 0%, rgba(255, 255, 255, 0) 52%),
+    radial-gradient(ellipse 92% 110% at 8% -75%, transparent 66.2%, rgba(125, 226, 255, 0.58) 67%, rgba(56, 189, 248, 0.18) 68.4%, transparent 70%),
+    radial-gradient(ellipse 56% 74% at 82% 110%, rgba(56, 189, 248, 0.38) 0%, rgba(14, 116, 180, 0.16) 44%, transparent 74%),
+    radial-gradient(ellipse 52% 68% at 14% 12%, rgba(139, 92, 246, 0.34) 0%, rgba(88, 28, 135, 0.14) 48%, transparent 76%),
+    radial-gradient(ellipse 46% 58% at 62% -10%, rgba(94, 234, 212, 0.24) 0%, transparent 72%),
+    linear-gradient(128deg, #071429 0%, #09203b 38%, #10163b 72%, #1d1238 100%),
+    linear-gradient(135deg, #d8f3ff 0%, #38bdf8 28%, #475569 54%, #a78bfa 80%, #38bdf8 100%);
+  background-origin: padding-box, padding-box, padding-box, padding-box, padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, padding-box, padding-box, padding-box, padding-box, border-box;
+}
+
+.bird-select-card--premium::before {
+  left: -10%;
+  top: -140%;
+  width: 78%;
+  height: 210%;
+  border-radius: 50%;
+  border-bottom: 2px solid rgba(115, 238, 255, 0.88);
+  box-shadow: 0 3px 16px rgba(34, 211, 238, 0.62), 0 1px 6px rgba(165, 243, 252, 0.5), inset 0 -3px 12px rgba(165, 243, 252, 0.34);
+  transform: rotate(14deg);
+}
+
+.bird-select-card--premium::after {
+  right: -18%;
+  bottom: -148%;
+  width: 96%;
+  height: 218%;
+  border-radius: 50%;
+  border-top: 2px solid rgba(186, 158, 255, 0.9);
+  box-shadow: 0 -3px 16px rgba(139, 92, 246, 0.64), 0 -1px 6px rgba(216, 198, 255, 0.5), inset 0 3px 14px rgba(196, 181, 253, 0.36);
+  transform: rotate(-11deg);
+}
+
+/* --- 3. LEGENDARY: Deep Obsidian-Plum + Ember Orange, Gold & Magenta --- */
+.bird-select-card--legendary {
+  background-image:
+    linear-gradient(180deg, rgba(255, 238, 200, 0.08) 0%, rgba(255, 255, 255, 0) 50%),
+    radial-gradient(ellipse 96% 108% at 50% 182%, transparent 67.5%, rgba(255, 196, 61, 0.65) 68.3%, rgba(255, 92, 26, 0.24) 69.5%, transparent 71.2%),
+    radial-gradient(ellipse 56% 72% at 12% 108%, rgba(249, 115, 22, 0.42) 0%, rgba(194, 65, 12, 0.18) 44%, transparent 74%),
+    radial-gradient(ellipse 50% 68% at 92% 4%, rgba(255, 184, 0, 0.44) 0%, rgba(217, 119, 6, 0.16) 46%, transparent 76%),
+    radial-gradient(ellipse 48% 58% at 78% 108%, rgba(236, 72, 153, 0.28) 0%, rgba(134, 25, 143, 0.14) 50%, transparent 76%),
+    linear-gradient(122deg, #1b0b1d 0%, #241024 36%, #140d26 68%, #26120c 100%),
+    linear-gradient(135deg, #fff1a8 0%, #ff9500 28%, #9a3412 52%, #ffd166 76%, #ff6b2b 100%);
+  background-origin: padding-box, padding-box, padding-box, padding-box, padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, padding-box, padding-box, padding-box, padding-box, border-box;
+}
+
+.bird-select-card--legendary::before {
+  left: -22%;
+  top: -128%;
+  width: 82%;
+  height: 215%;
+  border-radius: 50%;
+  border-right: 2px solid rgba(255, 162, 72, 0.9);
+  box-shadow: 3px 0 16px rgba(249, 115, 22, 0.65), 1px 0 6px rgba(255, 214, 122, 0.5), inset -3px 0 12px rgba(255, 214, 102, 0.34);
+  transform: rotate(24deg);
+}
+
+.bird-select-card--legendary::after {
+  right: -20%;
+  top: -115%;
+  width: 78%;
+  height: 225%;
+  border-radius: 50%;
+  border-left: 2px solid rgba(255, 220, 108, 0.92);
+  box-shadow: -3px 0 16px rgba(255, 184, 0, 0.68), -1px 0 6px rgba(255, 242, 180, 0.52), inset 3px 0 12px rgba(255, 240, 180, 0.36);
+  transform: rotate(-20deg);
+}
