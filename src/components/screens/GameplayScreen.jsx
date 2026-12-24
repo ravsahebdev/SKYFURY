@@ -118,8 +118,7 @@ export function GameplayScreen({
                 🪙
               </span>
               <span
-                key={runCoins}
-                className="gp-coin-pop bg-linear-to-b from-yellow-100 to-amber-400 bg-clip-text text-base font-extrabold tabular-nums text-transparent"
+                className="bg-linear-to-b from-yellow-100 to-amber-400 bg-clip-text text-base font-extrabold tabular-nums text-transparent"
               >
                 {runCoins}
               </span>
@@ -165,8 +164,7 @@ export function GameplayScreen({
         {/* BIG SCORE (center) */}
         <div className="mt-3 flex flex-col items-center">
           <span
-            key={score}
-            className="gp-score gp-score-pop text-7xl font-black tabular-nums leading-none text-white"
+            className="gp-score text-7xl font-black tabular-nums leading-none text-white"
           >
             {score}
           </span>

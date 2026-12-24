@@ -28,6 +28,10 @@ class AudioManager {
     this.musicDecoding = false;
     this.musicOffset = 0;
     this.musicStartedAt = 0;
+    // SFX ko Web Audio AudioBuffer se bajate hain -> 0 cloneNode() leak, 300+ score par smooth FPS
+    this.sfxArrayBuffers = new Map();
+    this.sfxBuffers = new Map();
+    this.sfxDecoding = new Set();
   }
 
   init() {
@@ -106,6 +110,7 @@ class AudioManager {
       this.musicGainNode.gain.value = this._getMusicGain();
       this.sfxGainNode.gain.value = this.sfxVolume;
       this._decodeMusicBuffer();
+      this._decodeSfxBuffers();
     } catch (e) {
       console.warn('Web Audio API not available:', e);
       this.audioContext = null;
@@ -141,6 +146,8 @@ class AudioManager {
         this.sounds.set(key, audio);
         if (key === 'background') {
           this._loadMusicArrayBuffer(src);
+        } else {
+          this._loadSfxArrayBuffer(key, src);
         }
       } catch {
         const silentAudio = new Audio();
@@ -197,6 +204,10 @@ class AudioManager {
         // Silently handle play failures due to autoplay policy
       });
     }
+    clone.onended = () => {
+      clone.onended = null;
+      clone.src = '';
+    };
     
     return {
       element: clone,
@@ -366,7 +377,68 @@ class AudioManager {
     this._syncMusic();
   }
 
+  _loadSfxArrayBuffer(key, src) {
+    if (this.sfxArrayBuffers.has(key) || this.sfxBuffers.has(key) || typeof fetch !== 'function') return;
+    fetch(src)
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .then((buf) => {
+        if (!buf) return;
+        this.sfxArrayBuffers.set(key, buf);
+        this._decodeSfxBuffer(key);
+      })
+      .catch(() => {});
+  }
+
+  _decodeSfxBuffers() {
+    for (const key of this.sfxArrayBuffers.keys()) {
+      this._decodeSfxBuffer(key);
+    }
+  }
+
+  _decodeSfxBuffer(key) {
+    if (!this.audioContext || !this.sfxArrayBuffers.has(key) || this.sfxBuffers.has(key) || this.sfxDecoding.has(key)) return;
+    this.sfxDecoding.add(key);
+    const raw = this.sfxArrayBuffers.get(key).slice(0);
+    this.audioContext.decodeAudioData(raw)
+      .then((decoded) => {
+        this.sfxBuffers.set(key, decoded);
+        this.sfxArrayBuffers.delete(key);
+        this.sfxDecoding.delete(key);
+      })
+      .catch(() => {
+        this.sfxDecoding.delete(key);
+      });
+  }
+
+  _playSfxBuffer(key, options = {}) {
+    const buffer = this.sfxBuffers.get(key);
+    if (!buffer || !this.audioContext || !this.sfxGainNode) return null;
+    try {
+      const source = this.audioContext.createBufferSource();
+      source.buffer = buffer;
+      const gain = this.audioContext.createGain();
+      gain.gain.value = options.volume ?? 1;
+      source.connect(gain);
+      gain.connect(this.sfxGainNode);
+      source.onended = () => {
+        try { source.disconnect(); } catch {}
+        try { gain.disconnect(); } catch {}
+      };
+      source.start(0);
+      return {
+        source,
+        stop: () => { try { source.stop(); } catch {} },
+      };
+    } catch {
+      return null;
+    }
+  }
+
   playSfx(key, options = {}) {
+    if (!this.soundEnabled && !options.force) return null;
+    this._ensureAudioContext();
+    const played = this._playSfxBuffer(key, options);
+    if (played) return played;
     return this.play(key, { ...options, isMusic: false });
   }
 

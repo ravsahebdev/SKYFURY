@@ -33,6 +33,7 @@ export class GameEngine {
     this.bestScore = 0;
     this.coinsCollected = 0;
     this.runCoins = 0;
+    this._unsavedCoins = 0;
 
     this.bird = null;
     this.pipes = [];
@@ -82,6 +83,9 @@ export class GameEngine {
     this._setupCanvas();
     this._setupEventListeners();
     this._resize();
+    // Sprites yahan pre-build karo taaki gameplay ke beech mystery box / heart spawn par stutter na ho
+    this._mysteryBoxSprite = this._buildMysteryBoxSprite();
+    this._heartSprite = this._buildHeartSprite();
     this.gameState = 'ready';
     this._notifyStateChange('ready');
   }
@@ -244,6 +248,7 @@ export class GameEngine {
   }
 
   _resetGame() {
+    this._flushCoins();
     this._applyPhysicsPrefs();
     this.score = 0;
     this.environment?.setScore?.(0);
@@ -400,10 +405,18 @@ export class GameEngine {
     ctx.restore();
   }
 
+  _flushCoins() {
+    if (this._unsavedCoins > 0) {
+      persistence.addCoins(this._unsavedCoins);
+      this._unsavedCoins = 0;
+    }
+  }
+
   pause() {
     if (this.gameState !== 'playing') return;
     this.gameState = 'paused';
     this.paused = true;
+    this._flushCoins();
     this._notifyStateChange('paused');
     audioManager.pauseMusic();
   }
@@ -448,6 +461,7 @@ export class GameEngine {
     this.gameState = 'gameover';
     this.running = false;
     this.bird.alive = false;
+    this._flushCoins(); // onGameOver se pehle save taaki totalCoins bilkul sahi ho
     audioManager.stopMusic();
     audioManager.playGameOver();
     this._notifyStateChange('gameover');
@@ -889,7 +903,7 @@ export class GameEngine {
     const value = GAME_CONFIG.gameplay.coinValue;
     this.runCoins += value;
     this.coinsCollected += value;
-    persistence.addCoins(value);
+    this._unsavedCoins += value; // har coin par localStorage/App re-render nahi -> pause/gameover/destroy par save
     this._notifyCoinChange(this.runCoins);
 
     audioManager.playCoinCollect();
@@ -950,7 +964,7 @@ export class GameEngine {
     const reward = 10 + Math.floor(Math.random() * 41);
     this.runCoins += reward;
     this.coinsCollected += reward;
-    persistence.addCoins(reward);
+    this._unsavedCoins += reward; // batched save -> mystery box par stutter nahi
     this._notifyCoinChange(this.runCoins);
 
     audioManager.playCoinCollect();
@@ -1343,12 +1357,11 @@ export class GameEngine {
     ctx.font = '900 18px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.lineWidth = 4;
-    ctx.lineJoin = 'round';
     for (const ft of this.floatingTexts) {
       ctx.globalAlpha = ft.alpha;
-      ctx.strokeStyle = 'rgba(20, 12, 40, 0.85)';
-      ctx.strokeText(ft.text, ft.x, ft.y);
+      // strokeText ki jagah simple offset shadow fillText (Android Skia GPU par bahut tez)
+      ctx.fillStyle = 'rgba(20, 12, 40, 0.8)';
+      ctx.fillText(ft.text, ft.x + 1, ft.y + 2);
       ctx.fillStyle = '#FFE45E';
       ctx.fillText(ft.text, ft.x, ft.y);
     }
@@ -1460,6 +1473,7 @@ export class GameEngine {
 
   destroy() {
     this.running = false;
+    this._flushCoins();
     window.removeEventListener('resize', this.resizeHandler);
     document.removeEventListener('visibilitychange', this.visibilityHandler);
     if (this.canvas) {
