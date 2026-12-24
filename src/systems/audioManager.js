@@ -48,9 +48,15 @@ class AudioManager {
   syncFromPersistence() {
     this.soundEnabled = persistence.getSoundEnabled();
     this.musicEnabled = persistence.getMusicEnabled();
-    this.masterVolume = persistence.getMasterVolume();
+    // Ab BG music aur SFX dono ke alag sliders hain, isliye master 1 rakha hai taaki purani value unhe dabaye na
+    this.masterVolume = 1;
+    this.musicVolume = persistence.getMusicVolume();
+    this.sfxVolume = persistence.getSfxVolume();
     if (this.masterGainNode) {
       this.masterGainNode.gain.value = this.soundEnabled ? this.masterVolume : 0;
+    }
+    if (this.sfxGainNode) {
+      this.sfxGainNode.gain.value = this.sfxVolume;
     }
     this._applyMusicVolume();
     this._syncMusic();
@@ -210,16 +216,15 @@ class AudioManager {
 
   // ---- MUSIC ----
   // Perceptual (squared) volume curve sirf background music ke liye:
-  // 100% par wahi, par 5% par sach me halka sound (mobile speaker full volume par bhi).
-  // Web Audio me musicGainNode * masterGainNode = (musicVolume * masterVolume) * masterVolume.
+  // 100% par full, par 5% par sach me halka sound (mobile speaker full volume par bhi).
   _getMusicGain() {
-    if (!this.soundEnabled || !this.musicEnabled || this.masterVolume <= 0) return 0;
-    return this.musicVolume * this.masterVolume;
+    if (!this.soundEnabled || !this.musicEnabled || this.musicVolume <= 0) return 0;
+    return this.musicVolume * this.musicVolume;
   }
 
   _getMusicElementVolume() {
-    if (!this.soundEnabled || !this.musicEnabled || this.masterVolume <= 0) return 0;
-    return Math.max(0, Math.min(1, this.musicVolume * this.masterVolume * this.masterVolume));
+    if (!this.soundEnabled || !this.musicEnabled || this.musicVolume <= 0) return 0;
+    return Math.max(0, Math.min(1, this.musicVolume * this.musicVolume));
   }
 
   _loadMusicArrayBuffer(src) {
@@ -507,6 +512,7 @@ class AudioManager {
 
   setMusicVolume(volume) {
     this.musicVolume = Math.max(0, Math.min(1, volume));
+    persistence.setMusicVolume(this.musicVolume);
     if (this.musicGainNode) {
       this.musicGainNode.gain.value = this._getMusicGain();
     } else {
@@ -521,11 +527,12 @@ class AudioManager {
 
   setSfxVolume(volume) {
     this.sfxVolume = Math.max(0, Math.min(1, volume));
+    persistence.setSfxVolume(this.sfxVolume);
     if (this.sfxGainNode) {
       this.sfxGainNode.gain.value = this.sfxVolume;
     } else {
       for (const [, audio] of this.sounds) {
-        if (audio instanceof HTMLAudioElement && !audio.dataset.isMusic) {
+        if (audio instanceof HTMLAudioElement && !audio.dataset?.isMusic) {
           audio.volume = this.masterVolume * this.sfxVolume;
         }
       }

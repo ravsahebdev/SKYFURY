@@ -79,6 +79,8 @@ class PersistenceManager {
       [GAME_CONFIG.storage.keys.soundEnabled]: (GAME_CONFIG.storage.defaultSoundEnabled ?? true).toString(),
       [GAME_CONFIG.storage.keys.musicEnabled]: (GAME_CONFIG.storage.defaultMusicEnabled ?? true).toString(),
       [GAME_CONFIG.storage.keys.masterVolume]: (GAME_CONFIG.storage.defaultMasterVolume ?? 0.7).toString(),
+      [GAME_CONFIG.storage.keys.musicVolume]: (GAME_CONFIG.storage.defaultMusicVolume ?? 0.35).toString(),
+      [GAME_CONFIG.storage.keys.sfxVolume]: (GAME_CONFIG.storage.defaultSfxVolume ?? 0.6).toString(),
     };
 
     for (const [key, value] of Object.entries(defaults)) {
@@ -328,6 +330,26 @@ class PersistenceManager {
 
   setMasterVolume(volume) {
     return this.set(GAME_CONFIG.storage.keys.masterVolume, Math.max(0, Math.min(1, volume)));
+  }
+
+  getMusicVolume() {
+    const fallback = GAME_CONFIG.storage.defaultMusicVolume ?? GAME_CONFIG.audio.musicVolume ?? 0.35;
+    const v = Number(this.get(GAME_CONFIG.storage.keys.musicVolume, fallback));
+    return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fallback;
+  }
+
+  setMusicVolume(volume) {
+    return this.set(GAME_CONFIG.storage.keys.musicVolume, Math.max(0, Math.min(1, volume)));
+  }
+
+  getSfxVolume() {
+    const fallback = GAME_CONFIG.storage.defaultSfxVolume ?? GAME_CONFIG.audio.sfxVolume ?? 0.6;
+    const v = Number(this.get(GAME_CONFIG.storage.keys.sfxVolume, fallback));
+    return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fallback;
+  }
+
+  setSfxVolume(volume) {
+    return this.set(GAME_CONFIG.storage.keys.sfxVolume, Math.max(0, Math.min(1, volume)));
   }
 
   exportData() {

@@ -631,7 +631,7 @@ export class Environment {
     const isSun = layer.key === 'sun';
     const isEveningSun = isSun && this.worldId === 'evening';
     const cx = isEveningSun ? canvasWidth * 0.7 : canvasWidth * 0.85;      // left-right (0.5 = beech, 0.82 = right)
-    const cy = isEveningSun ? canvasHeight * 0.70 : canvasHeight * 0.12 + 40; // upar-neeche (bada number = aur neeche)
+    const cy = isEveningSun ? canvasHeight * 0.74 : canvasHeight * 0.12 + 40; // upar-neeche (bada number = aur neeche)
 
     if (isSun) {
       const key = `sun_${this.worldId}`;

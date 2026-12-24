@@ -179,6 +179,8 @@ export const GAME_CONFIG = {
       soundEnabled: 'skyfury_sound_enabled',
       musicEnabled: 'skyfury_music_enabled',
       masterVolume: 'skyfury_master_volume',
+      musicVolume: 'skyfury_music_volume',
+      sfxVolume: 'skyfury_sfx_volume',
     },
     defaultUnlockedBirds: ['classic'],
     defaultUnlockedWorlds: ['morning'],
@@ -187,6 +189,8 @@ export const GAME_CONFIG = {
     defaultSoundEnabled: true,
     defaultMusicEnabled: true,
     defaultMasterVolume: 0.7,
+    defaultMusicVolume: 0.35,
+    defaultSfxVolume: 0.6,
   },
 
   pwa: {

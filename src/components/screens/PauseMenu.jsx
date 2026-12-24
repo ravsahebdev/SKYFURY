@@ -16,7 +16,7 @@ function Stat({ label, children }) {
 }
 
 const SECONDARY_BTN =
-  'inline-flex min-h-11 items-center justify-center gap-1 rounded-[20px] border border-dark-surface-bright bg-dark-surface-container-high px-3 py-3 font-grotesk text-label-lg uppercase tracking-wider text-dark-on-surface transition-transform duration-100 hover:bg-dark-surface-container-highest active:translate-y-0.5';
+  'inline-flex min-h-11 items-center justify-center gap-1 rounded-[20px] border border-white/[0.06] bg-gradient-to-br from-[#242a42] to-[#161b2a] px-3 py-3 font-grotesk text-label-lg uppercase tracking-wider text-dark-on-surface shadow-[-4px_-4px_10px_rgba(255,255,255,0.06),5px_5px_12px_rgba(4,7,18,0.82),inset_1px_1px_1px_rgba(255,255,255,0.1)] transition-all duration-150 active:scale-[0.97] active:shadow-[inset_3px_3px_7px_rgba(4,7,18,0.88),inset_-2px_-2px_6px_rgba(255,255,255,0.06)]';
 
 export function PauseMenu({
   score,

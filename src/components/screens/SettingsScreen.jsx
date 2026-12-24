@@ -91,11 +91,11 @@ function SliderRow({
 export function SettingsScreen({
   soundEnabled,
   musicEnabled,
-  masterVolume,
   onBack,
-  onResetProgress,
+  onResetProgress: _onResetProgress,
 }) {
-  const [volume, setVolume] = useState(masterVolume);
+  const [musicVolume, setMusicVolume] = useState(() => persistence.getMusicVolume());
+  const [sfxVolume, setSfxVolume] = useState(() => persistence.getSfxVolume());
   const [confirmReset, setConfirmReset] = useState(false);
   const [gravity, setGravity] = useState(() =>
     clampTo(
@@ -145,9 +145,14 @@ export function SettingsScreen({
     audioManager.setMusicEnabled(enabled);
   }, []);
 
-  const handleVolumeChange = useCallback((value) => {
-    setVolume(value);
-    audioManager.setMasterVolume(value);
+  const handleMusicVolumeChange = useCallback((value) => {
+    setMusicVolume(value);
+    audioManager.setMusicVolume(value);
+  }, []);
+
+  const handleSfxVolumeChange = useCallback((value) => {
+    setSfxVolume(value);
+    audioManager.setSfxVolume(value);
   }, []);
  
   return (
@@ -157,7 +162,7 @@ export function SettingsScreen({
         type="button"
         aria-label="Back"
         onClick={handleBack}
-        className="specular-card absolute left-3 top-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-dark-surface-bright bg-dark-surface-container-high text-dark-on-surface transition-transform duration-100 active:scale-95"
+        className="absolute left-3 top-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/[0.06] bg-gradient-to-br from-[#242a42] to-[#161b2a] text-dark-on-surface shadow-[-4px_-4px_10px_rgba(255,255,255,0.06),5px_5px_12px_rgba(4,7,18,0.82),inset_1px_1px_1px_rgba(255,255,255,0.1)] transition-all duration-150 active:scale-[0.95] active:shadow-[inset_3px_3px_7px_rgba(4,7,18,0.88),inset_-2px_-2px_6px_rgba(255,255,255,0.06)]"
       >
         <Icon name="arrow_back_ios_new" className="h-5 w-5" />
       </button>
@@ -192,20 +197,20 @@ export function SettingsScreen({
           >
             <SectionTitle icon="graphic_eq">AUDIO</SectionTitle>
 
-            {/* Master volume */}
-            <div className="flex flex-col gap-2">
+            {/* Background Music Volume */}
+            <div className={`flex flex-col gap-2 transition-opacity duration-200 ${musicEnabled ? "" : "opacity-40 grayscale"}`}>
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <Icon
-                    name={volume === 0 ? "volume_off" : "volume_up"}
+                    name={!musicEnabled || musicVolume === 0 ? "music_off" : "music_note"}
                     className="h-6 w-6 text-dark-secondary"
                   />
                   <span className="font-ubuntu text-title-md text-dark-on-surface">
-                    Master Volume
+                    Background Music
                   </span>
                 </div>
                 <span className="rounded-full border border-gold-core/40 bg-dark-surface-container-high px-2 py-1 font-spacemono text-body-sm tabular-nums text-dark-primary">
-                  {Math.round(volume * 100)}%
+                  {Math.round(musicVolume * 100)}%
                 </span>
               </div>
               <input
@@ -213,11 +218,42 @@ export function SettingsScreen({
                 min="0"
                 max="1"
                 step="0.05"
-                value={volume}
-                onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
-                className="sf-range"
-                style={{ "--p": `${volume * 100}%` }}
-                aria-label="Master volume"
+                value={musicVolume}
+                disabled={!musicEnabled}
+                onChange={(e) => handleMusicVolumeChange(parseFloat(e.target.value))}
+                className={`sf-range ${musicEnabled ? "" : "cursor-not-allowed"}`}
+                style={{ "--p": `${musicVolume * 100}%` }}
+                aria-label="Background Music volume"
+              />
+            </div>
+
+            {/* Sound Effects Volume */}
+            <div className={`flex flex-col gap-2 transition-opacity duration-200 ${soundEnabled ? "" : "opacity-40 grayscale"}`}>
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Icon
+                    name={!soundEnabled || sfxVolume === 0 ? "volume_off" : "volume_up"}
+                    className="h-6 w-6 text-dark-secondary"
+                  />
+                  <span className="font-ubuntu text-title-md text-dark-on-surface">
+                    Sound Effects
+                  </span>
+                </div>
+                <span className="rounded-full border border-gold-core/40 bg-dark-surface-container-high px-2 py-1 font-spacemono text-body-sm tabular-nums text-dark-primary">
+                  {Math.round(sfxVolume * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={sfxVolume}
+                disabled={!soundEnabled}
+                onChange={(e) => handleSfxVolumeChange(parseFloat(e.target.value))}
+                className={`sf-range ${soundEnabled ? "" : "cursor-not-allowed"}`}
+                style={{ "--p": `${sfxVolume * 100}%` }}
+                aria-label="Sound Effects volume"
               />
             </div>
 
@@ -274,7 +310,7 @@ export function SettingsScreen({
             <button
               type="button"
               onClick={resetFeel}
-              className="self-start rounded-full border border-dark-surface-bright bg-dark-surface-container-high px-4 py-2 font-grotesk text-label-sm uppercase tracking-widest text-dark-primary transition-transform duration-100 active:scale-95"
+              className="mt-2 self-start rounded-full border border-white/[0.06] bg-gradient-to-br from-[#242a42] to-[#161b2a] px-5 py-2.5 font-grotesk text-label-sm uppercase tracking-widest text-dark-primary shadow-[-4px_-4px_10px_rgba(255,255,255,0.06),5px_5px_12px_rgba(4,7,18,0.82),inset_1px_1px_1px_rgba(255,255,255,0.1)] transition-all duration-150 active:scale-[0.97] active:shadow-[inset_3px_3px_7px_rgba(4,7,18,0.88),inset_-2px_-2px_6px_rgba(255,255,255,0.06)]"
             >
               Reset to default
             </button>
