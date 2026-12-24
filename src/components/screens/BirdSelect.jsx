@@ -114,7 +114,7 @@ export function BirdSelect({ selectedBird, onSelect, onBack, totalCoins }) {
                 <div className="flex min-w-0 items-center gap-4">
                   {/* Bird image */}
                   <div
-                    className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-[20px] border bg-dark-surface-container-lowest ${tier.thumb}`}
+                    className="bird-thumb relative h-20 w-20 shrink-0 rounded-[20px]"
                   >
                     <img
                       src={`/assets/images/birds/${bird.id}/bird_${bird.id}_1.png`}
@@ -125,7 +125,7 @@ export function BirdSelect({ selectedBird, onSelect, onBack, totalCoins }) {
                       }`}
                     />
                     {locked && (
-                      <span className="absolute inset-0 flex items-center justify-center bg-dark-surface-container-lowest/45">
+                      <span className="absolute inset-0 z-10 flex items-center justify-center bg-dark-surface-container-lowest/45">
                         <Icon name="lock" fill className="h-6 w-6 text-dark-primary" />
                       </span>
                     )}

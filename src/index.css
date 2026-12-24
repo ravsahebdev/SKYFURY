@@ -415,6 +415,175 @@
   z-index: 2;
 }
 
+/* ===== Bird Thumbnail Box (pure CSS glossy dark-purple + gold rim + floor glow) ===== */
+.bird-thumb {
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid transparent;
+  background-color: #130428;
+  background-image:
+    /* soft glowing floor reflection under the bird */
+    radial-gradient(ellipse 62% 11% at 50% 79%, rgba(192, 102, 255, 0.85) 0%, rgba(138, 43, 226, 0.35) 45%, transparent 76%),
+    /* bright violet glow at top-right corner */
+    radial-gradient(ellipse 58% 52% at 92% 6%, rgba(168, 85, 247, 0.55) 0%, rgba(107, 33, 168, 0.18) 48%, transparent 76%),
+    /* subtle inner warm reflection near bottom edge */
+    radial-gradient(ellipse 68% 36% at 50% 108%, rgba(147, 51, 234, 0.28) 0%, transparent 72%),
+    /* deep royal dark-purple base */
+    linear-gradient(155deg, #210744 0%, #15042d 46%, #0c021c 100%),
+    /* thin golden gradient border */
+    linear-gradient(145deg, #fff5b8 0%, #ffb800 28%, #9e6612 52%, #ffd966 78%, #ffb800 100%);
+  background-origin: padding-box, padding-box, padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, padding-box, padding-box, border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 200, 0.45),
+    inset 0 -1px 0 rgba(255, 196, 61, 0.28),
+    inset 0 0 12px rgba(139, 92, 246, 0.26),
+    0 0 8px rgba(255, 184, 0, 0.18);
+}
+
+/* subtle glossy glass highlight curve across top-right rim */
+.bird-thumb::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(168deg, rgba(255, 255, 255, 0.24) 0%, rgba(216, 180, 254, 0.1) 20%, transparent 40%);
+}
+
+.bird-thumb > img {
+  position: relative;
+  z-index: 1;
+}
+
+/* ===== Home Screen Bottom 3 Glass Tiles (pure CSS, true frosted glass + hollow gradient border) ===== */
+.home-tile {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border: none;
+  backdrop-filter: blur(10px) saturate(1.25);
+  -webkit-backdrop-filter: blur(10px) saturate(1.25);
+}
+
+/* Top-left glossy glass rim glint + subtle curved bottom wave (combined so ::after can be the hollow border) */
+.home-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 46% 24% at 14% 6%, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.08) 42%, transparent 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 34%, transparent 56%),
+    radial-gradient(ellipse 140% 56% at 58% 118%, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.04) 48%, transparent 50%);
+}
+
+/* Hollow gradient border ring (no color bleed behind the translucent glass!) */
+.home-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(160, 176, 206, 0.32) 45%, rgba(255, 196, 61, 0.92) 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+.home-tile > * {
+  position: relative;
+  z-index: 1;
+}
+
+.home-tile-text {
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+.home-tile--gold {
+  background:
+    /* subtle warm golden glow accent at top-right */
+    radial-gradient(ellipse 68% 48% at 88% 8%, rgba(255, 196, 61, 0.24) 0%, rgba(255, 174, 28, 0.08) 48%, transparent 76%),
+    /* very light golden warmth hugging the lower center */
+    radial-gradient(ellipse 65% 32% at 50% 96%, rgba(255, 196, 61, 0.16) 0%, transparent 72%),
+    /* dark frosted glass base */
+    linear-gradient(165deg, rgba(46, 56, 82, 0.56) 0%, rgba(22, 30, 52, 0.64) 55%, rgba(18, 22, 38, 0.72) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 190, 0.36),
+    0 8px 18px rgba(6, 10, 24, 0.42);
+}
+
+.home-tile--blue {
+  background-image:
+    radial-gradient(ellipse 68% 48% at 92% 8%, rgba(139, 92, 246, 0.28) 0%, transparent 70%),
+    radial-gradient(ellipse 88% 46% at 50% 106%, rgba(56, 189, 248, 0.46) 0%, rgba(14, 116, 238, 0.2) 55%, transparent 78%),
+    linear-gradient(165deg, rgba(24, 92, 204, 0.56) 0%, rgba(12, 56, 146, 0.62) 55%, rgba(8, 36, 104, 0.74) 100%),
+    linear-gradient(180deg, rgba(186, 230, 253, 0.78) 0%, rgba(96, 165, 250, 0.45) 45%, rgba(56, 189, 248, 0.95) 100%);
+  background-origin: padding-box, padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, padding-box, border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(224, 242, 254, 0.42),
+    inset 0 -8px 20px rgba(56, 189, 248, 0.22),
+    0 8px 18px rgba(6, 10, 24, 0.42);
+}
+
+.home-tile--green {
+  background-image:
+    radial-gradient(ellipse 75% 44% at 12% 102%, rgba(52, 211, 153, 0.36) 0%, transparent 70%),
+    radial-gradient(ellipse 78% 44% at 88% 102%, rgba(16, 185, 129, 0.42) 0%, transparent 70%),
+    linear-gradient(165deg, rgba(18, 92, 104, 0.54) 0%, rgba(10, 56, 72, 0.62) 55%, rgba(6, 36, 48, 0.74) 100%),
+    linear-gradient(180deg, rgba(209, 250, 229, 0.72) 0%, rgba(94, 234, 212, 0.38) 45%, rgba(52, 211, 153, 0.95) 100%);
+  background-origin: padding-box, padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, padding-box, border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(220, 252, 231, 0.4),
+    inset 0 -8px 20px rgba(16, 185, 129, 0.2),
+    0 8px 18px rgba(6, 10, 24, 0.42);
+}
+
+/* Inner rounded glowing icon boxes */
+.home-tile-icon {
+  position: relative;
+  border: 1.5px solid transparent;
+  overflow: hidden;
+}
+
+.home-tile-icon--gold {
+  background-image:
+    radial-gradient(ellipse 70% 50% at 18% 8%, rgba(255, 255, 255, 0.16), transparent 65%),
+    linear-gradient(165deg, rgba(16, 20, 36, 0.92), rgba(6, 10, 22, 0.96)),
+    linear-gradient(145deg, #fff3b0 0%, #ffb800 45%, #d97706 75%, #ffe066 100%);
+  background-origin: padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, border-box;
+  box-shadow: 0 0 10px rgba(255, 184, 0, 0.32), inset 0 1px 0 rgba(255, 248, 200, 0.35);
+}
+
+.home-tile-icon--blue {
+  background-image:
+    radial-gradient(ellipse 70% 50% at 18% 8%, rgba(186, 230, 253, 0.28), transparent 65%),
+    linear-gradient(165deg, rgba(10, 62, 138, 0.72), rgba(6, 34, 86, 0.85)),
+    linear-gradient(145deg, #bae6fd 0%, #38bdf8 50%, #0284c7 100%);
+  background-origin: padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, border-box;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.36), inset 0 1px 0 rgba(224, 242, 254, 0.42);
+}
+
+.home-tile-icon--green {
+  background-image:
+    radial-gradient(ellipse 70% 50% at 18% 8%, rgba(209, 250, 229, 0.26), transparent 65%),
+    linear-gradient(165deg, rgba(8, 78, 74, 0.72), rgba(6, 40, 46, 0.85)),
+    linear-gradient(145deg, #a7f3d0 0%, #34d399 50%, #059669 100%);
+  background-origin: padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, border-box;
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.34), inset 0 1px 0 rgba(209, 250, 229, 0.4);
+}
+
 .bird-select-card-text {
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85), 0 0 10px rgba(0, 0, 0, 0.5);
 }

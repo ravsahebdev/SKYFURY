@@ -13,9 +13,9 @@ const WORLD_ICON = {
 };
 
  
-// Neeche ke 3 tiles ka same look
+// Neeche ke 3 glass tiles ka same base look
 const TILE =
-  "specular-card flex h-full flex-col items-center justify-between gap-1 rounded-[20px] border bg-dark-surface-container/90 px-1.5 py-3 text-center backdrop-blur-md transition-transform duration-100 active:scale-95";
+  "home-tile flex h-full flex-col items-center justify-between gap-1.5 rounded-[22px] px-1.5 py-3 text-center transition-transform duration-100 active:scale-95";
 
 export function MainMenu({
   onPlay,
@@ -128,19 +128,21 @@ export function MainMenu({
             <button
               type="button"
               onClick={handleBirdSelect}
-              className={`${TILE} border-gold-core/35`}
+              className={`${TILE} home-tile--gold`}
             >
-              <img
-                src={birdImgSrc}
-                alt={birdConfig?.name || "Bird"}
-                draggable="false"
-                className="h-11 w-11 rounded-2xl border border-gold-core/50 bg-dark-surface-container-lowest object-contain p-0.5"
-              />
-              <span className="max-w-full truncate font-grotesk text-[13px] leading-5 font-bold text-dark-on-surface">
+              <span className="home-tile-icon home-tile-icon--gold flex h-12 w-12 items-center justify-center rounded-2xl">
+                <img
+                  src={birdImgSrc}
+                  alt={birdConfig?.name || "Bird"}
+                  draggable="false"
+                  className="h-full w-full object-contain p-1"
+                />
+              </span>
+              <span className="home-tile-text max-w-full truncate font-grotesk text-[13px] leading-5 font-bold text-dark-on-surface">
                 {birdConfig?.name || "Classic"}
               </span>
               <span
-                className="inline-flex gap-0.5 text-crimson-core"
+                className="inline-flex gap-0.5 text-crimson-core drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)]"
                 aria-label={`${birdConfig?.lives || 1} lives`}
               >
                 {Array.from({ length: birdConfig?.lives || 1 }, (_, i) => (
@@ -152,47 +154,47 @@ export function MainMenu({
             <button
               type="button"
               onClick={handleWorldSelect}
-              className={`${TILE} border-dark-secondary/35`}
+              className={`${TILE} home-tile--gold`}
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-dark-secondary/40 bg-dark-secondary/15">
+              <span className="home-tile-icon home-tile-icon--gold flex h-12 w-12 items-center justify-center rounded-2xl">
                 <Icon
                   name={worldIcon.name}
                   fill
                   className={`h-6 w-6 ${worldIcon.color}`}
                 />
               </span>
-              <span className="max-w-full truncate font-grotesk text-[13px] leading-5 font-bold text-dark-on-surface">
+              <span className="home-tile-text max-w-full truncate font-grotesk text-[13px] leading-5 font-bold text-dark-on-surface">
                 {worldConfig?.name || "Morning Sky"}
               </span>
-              <span className="font-grotesk text-label-sm uppercase text-dark-secondary">
+              <span className="home-tile-text inline-flex items-center gap-1 font-grotesk text-label-sm uppercase text-dark-primary">
+                <span aria-hidden="true" className="h-px w-2.5 bg-dark-primary/45" />
                 WORLD
+                <span aria-hidden="true" className="h-px w-2.5 bg-dark-primary/45" />
               </span>
             </button>
 
             <button
               type="button"
               onClick={handleSettings}
-              className={`${TILE} border-dark-surface-bright`}
+              className={`${TILE} home-tile--gold`}
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-dark-surface-bright bg-dark-surface-container-highest">
+              <span className="home-tile-icon home-tile-icon--gold flex h-12 w-12 items-center justify-center rounded-2xl">
                 <Icon
                   name="settings"
                   fill
-                  className="h-6 w-6 text-dark-on-surface"
+                  className="h-6 w-6 text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)]"
                 />
               </span>
-              <span className="font-grotesk text-[13px] leading-5 font-bold text-dark-on-surface">
+              <span className="home-tile-text font-grotesk text-[13px] leading-5 font-bold text-dark-on-surface">
                 Settings
               </span>
-              <span className="font-grotesk text-label-sm uppercase text-dark-on-surface-variant">
+              <span className="home-tile-text inline-flex items-center gap-1 font-grotesk text-label-sm uppercase text-dark-primary">
+                <span aria-hidden="true" className="h-px w-2 bg-dark-primary/45" />
                 OPTIONS
+                <span aria-hidden="true" className="h-px w-2 bg-dark-primary/45" />
               </span>
             </button>
-          </nav>
-
-          <p className="pt-1 text-center font-ubuntu text-body-sm text-dark-on-surface-variant [@media(max-height:560px)]:hidden">
-            Tap, click or press Space to flap
-          </p>
+          </nav> 
         </footer>
       </div>
     </ScreenContainer>
