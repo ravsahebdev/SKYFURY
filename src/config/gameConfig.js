@@ -282,7 +282,7 @@ export const GAME_CONFIG = {
       path: '/assets/images/coins/',
     },
     ui: {
-      homeScreenBg: 'home_screen_bg',
+      homeScreenBg: 'home_screen',
       extension: 'png',
       path: '/assets/images/ui/',
     },

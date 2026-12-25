@@ -1,5 +1,4 @@
-import { forwardRef, useEffect } from "react";
-import { assetRegistry } from "../../utils/assetRegistry.js";
+import { forwardRef } from "react";
 
 export const ScreenContainer = forwardRef(
   (
@@ -20,21 +19,6 @@ export const ScreenContainer = forwardRef(
       menu: "bg-gradient-to-b from-slate-900 via-purple-950/50 to-slate-950",
       home: "",
     };
-
-    useEffect(() => {
-      if (backgroundVariant === "home") {
-        const bgUrl = "/assets/images/ui/home_screen.png";
-        document.body.style.backgroundImage = `url(${bgUrl})`;
-        document.body.style.backgroundSize = "cover";
-        document.body.style.backgroundPosition = "center";
-        document.body.style.backgroundRepeat = "no-repeat";
-      } else {
-        document.body.style.backgroundImage = "";
-      }
-      return () => {
-        document.body.style.backgroundImage = "";
-      };
-    }, [backgroundVariant]);
 
     return (
       <div

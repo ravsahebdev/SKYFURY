@@ -1,9 +1,72 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { ScreenContainer } from "../ui/ScreenContainer.jsx";
 import { GAME_CONFIG } from "../../config/gameConfig.js";
 import { audioManager } from "../../systems/audioManager.js";
 import { CoinPill } from "../ui/CoinPill.jsx";
 import { Icon } from "../ui/Icon.jsx";
+
+const HOME_BG_SRC = "/assets/images/ui/home_screen.png";
+const HOME_LARGE_BG_SRC = "/assets/images/ui/home_large_screen.png";
+const SMALL_SCREEN_QUERY = "(max-width: 480px)";
+
+const subscribeSmallScreen = (callback) => {
+  const mediaQuery = window.matchMedia(SMALL_SCREEN_QUERY);
+  mediaQuery.addEventListener("change", callback);
+  return () => mediaQuery.removeEventListener("change", callback);
+};
+
+const getIsSmallScreen = () => window.matchMedia(SMALL_SCREEN_QUERY).matches;
+const getServerIsSmallScreen = () => true;
+const HOME_VIDEOS = {
+  leaves: "/assets/images/home-screen/leaves.webm",
+  grassFlowers: "/assets/images/home-screen/grass_flowers.webm",
+  waterfall: "/assets/images/home-screen/Animate_waterfall.webm",
+  portal: "/assets/images/home-screen/portal_diamond_rotate.webm",
+  temple: "/assets/images/home-screen/temple.webm",
+};
+
+const preventContextMenu = (event) => event.preventDefault();
+
+function MenuVideo({ src, width, height, className = "" }) {
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    el.defaultMuted = true;
+    el.muted = true;
+    el.loop = true;
+    el.controls = false;
+    el.playsInline = true;
+    el.setAttribute("webkit-playsinline", "");
+    el.setAttribute(
+      "controlslist",
+      "nodownload noplaybackrate noremoteplayback nofullscreen",
+    );
+    el.play().catch(() => {});
+  }, [src]);
+
+  return (
+    <video
+      ref={videoRef}
+      src={src}
+      width={width}
+      height={height}
+      autoPlay
+      loop
+      muted
+      playsInline
+      preload="auto"
+      tabIndex={-1}
+      aria-hidden="true"
+      disablePictureInPicture
+      disableRemotePlayback
+      draggable={false}
+      onContextMenu={preventContextMenu}
+      className={`menu-bg-video pointer-events-none block h-auto select-none ${className}`}
+    />
+  );
+}
 
 // Har world ka icon aur rang
 const WORLD_ICON = {
@@ -12,7 +75,6 @@ const WORLD_ICON = {
   evening: { name: "wb_twilight", color: "text-gold-core" },
 };
 
- 
 // Neeche ke 3 glass tiles ka same base look
 const TILE =
   "home-tile flex h-full flex-col items-center justify-between gap-1.5 rounded-[22px] px-1.5 py-3 text-center transition-transform duration-100 active:scale-95";
@@ -25,8 +87,14 @@ export function MainMenu({
   selectedBird,
   selectedWorld,
   totalCoins,
-  bestScore, 
+  bestScore,
 }) {
+  const isSmallScreen = useSyncExternalStore(
+    subscribeSmallScreen,
+    getIsSmallScreen,
+    getServerIsSmallScreen,
+  );
+
   const click = useCallback(
     (fn) => () => {
       audioManager.playButtonClick();
@@ -46,18 +114,81 @@ export function MainMenu({
   const worldIcon = WORLD_ICON[selectedWorld] || WORLD_ICON.morning;
 
   return (
-    <ScreenContainer backgroundVariant="home" className="relative">
-      {/* Aasman ke upar halka dark parda, taaki text saaf dikhe */}
+    <ScreenContainer
+      backgroundVariant="home"
+      className="relative overflow-hidden"
+    >
+      {/* <=480px: home_screen.png + 5 looping videos | 481px+: full-viewport home_large_screen.png (no videos) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-linear-to-b from-dark-surface-container-lowest/5 via-dark-surface/5 to-dark-surface-container-lowest/60"
-      />
+        className="pointer-events-none absolute inset-0 z-0 select-none overflow-hidden min-[481px]:fixed"
+      >
+        <picture className="block h-full w-full">
+          <source media="(min-width: 481px)" srcSet={HOME_LARGE_BG_SRC} />
+          <img
+            src={HOME_BG_SRC}
+            alt=""
+            draggable="false"
+            fetchPriority="high"
+            className="h-full w-full object-cover object-center"
+          />
+        </picture>
+
+        {isSmallScreen && (
+          <>
+            {/* Left side: waterfall */}
+            <MenuVideo
+              src={HOME_VIDEOS.waterfall}
+              width={670}
+              height={818}
+              className="absolute -left-2 top-[26%] z-1 w-[min(36%,19dvh)]"
+            />
+
+            {/* Left side: portal */}
+            <MenuVideo
+              src={HOME_VIDEOS.portal}
+              width={1236}
+              height={1274}
+              className="absolute -left-1 top-[41%] z-1 w-[min(40%,20dvh)]"
+            />
+
+            {/* Right side: temple */}
+            <div className="pointer-events-none absolute inset-x-0 top-[30%] -right-1 z-1 flex justify-end">
+              <MenuVideo
+                src={HOME_VIDEOS.temple}
+                width={1088}
+                height={1445}
+                className="w-[min(36%,20dvh)]"
+              />
+            </div>
+
+            {/* Top hanging leaves */}
+            <MenuVideo
+              src={HOME_VIDEOS.leaves}
+              width={1088}
+              height={320}
+              className="absolute inset-x-0 top-0 z-2 w-full"
+            />
+
+            {/* Bottom grass and flowers */}
+            <MenuVideo
+              src={HOME_VIDEOS.grassFlowers}
+              width={1088}
+              height={408}
+              className="absolute inset-x-0 bottom-0 z-2 w-full"
+            />
+          </>
+        )}
+
+        {/* Aasman ke upar halka dark parda, taaki text saaf dikhe */}
+        <div className="pointer-events-none absolute inset-0 z-3 bg-linear-to-b from-dark-surface-container-lowest/5 via-dark-surface/5 to-dark-surface-container-lowest/60" />
+      </div>
 
       <CoinPill coins={totalCoins} />
 
-      <div className="relative z-10 flex w-full flex-1 select-none flex-col justify-between px-4 pb-4 pt-10">
+      <div className="relative z-10 flex w-full flex-1 select-none flex-col justify-between px-[7vw] pb-5">
         {/* HERO: crest, title, best score */}
-        <main className="my-auto flex flex-col items-center gap-[clamp(12px,2.6dvh,20px)] py-3 text-center">
+        <main className="my- flex flex-col items-center gap-[clamp(12px,2.6dvh,20px)] py-3 text-center">
           <div className="flex flex-col items-center gap-[clamp(10px,2dvh,16px)]">
             <div className="relative flex items-center justify-center">
               <div
@@ -75,7 +206,7 @@ export function MainMenu({
             </div>
 
             <div className="flex flex-col items-center gap-2">
-              <h1 className="font-grotesk text-display-lg-mobile uppercase tracking-wider text-light-on-primary hero-title-glow">
+              <h1 className="font-grotesk text-display-lg-mobile uppercase tracking-wide text-light-on-primary hero-title-glow">
                 SKYFURY
               </h1>
               <div className="inline-flex items-center gap-2 rounded-full border border-gold-core/30 bg-dark-surface-container-lowest/75 px-3 py-1 backdrop-blur-sm">
@@ -95,15 +226,24 @@ export function MainMenu({
           </div>
 
           {/* BEST SCORE */}
-          <div className="specular-card inline-flex items-center gap-4 rounded-[28px] border border-gold-core/35 bg-dark-surface-container-lowest/80 px-6 py-[clamp(8px,1.6dvh,12px)] backdrop-blur-md">
-            <div className="flex h-11 w-11 items-center justify-center rounded-[20px] border border-gold-core/40 bg-dark-primary-container/20">
-              <Icon name="trophy" fill className="h-6 w-6 text-gold-core" />
+          <div className="specular-card relative inline-flex items-center gap-3 overflow-hidden rounded-[26px] border border-gold-core/35 bg-dark-surface-container-lowest/80 px-4 py-[clamp(8px,1.6dvh,10px)] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-2px_5px_rgba(0,0,0,0.3),0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-xl">
+            {/* Subtle metallic highlight */}
+            <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-linear-to-r from-transparent via-gold-core/60 to-transparent" />
+
+            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-[17px] border border-gold-core/45 bg-linear-to-br from-gold-core/20 via-dark-primary-container/20 to-transparent shadow-[inset_0_1px_3px_rgba(255,255,255,0.16),0_4px_12px_rgba(0,0,0,0.3)]">
+              <div className="absolute inset-0.75 rounded-[13px] border border-gold-core/10" />
+              <Icon
+                name="trophy"
+                fill
+                className="h-6.25 w-6.25 text-gold-core drop-shadow-[0_0_8px_rgba(255,193,7,0.4)]"
+              />
             </div>
-            <div className="flex flex-col items-start">
-              <span className="font-grotesk text-label-sm uppercase text-dark-on-surface-variant">
-                BEST SCORE
+
+            <div className="flex flex-col items-start gap-0.5">
+              <span className="font-grotesk text-label-sm font-semibold tracking-[0.2em] text-gold-core/80">
+                BEST
               </span>
-              <span className="font-spacemono text-mono-lg tabular-nums text-dark-primary">
+              <span className="font-spacemono text-mono-lg font-bold tabular-nums tracking-wide text-dark-primary drop-shadow-[0_0_8px_rgba(255,255,255,0.12)]">
                 {bestScore}
               </span>
             </div>
@@ -167,9 +307,15 @@ export function MainMenu({
                 {worldConfig?.name || "Morning Sky"}
               </span>
               <span className="home-tile-text inline-flex items-center gap-1 font-grotesk text-label-sm uppercase text-dark-primary">
-                <span aria-hidden="true" className="h-px w-2.5 bg-dark-primary/45" />
+                <span
+                  aria-hidden="true"
+                  className="h-px w-2.5 bg-dark-primary/45"
+                />
                 WORLD
-                <span aria-hidden="true" className="h-px w-2.5 bg-dark-primary/45" />
+                <span
+                  aria-hidden="true"
+                  className="h-px w-2.5 bg-dark-primary/45"
+                />
               </span>
             </button>
 
@@ -189,12 +335,18 @@ export function MainMenu({
                 Settings
               </span>
               <span className="home-tile-text inline-flex items-center gap-1 font-grotesk text-label-sm uppercase text-dark-primary">
-                <span aria-hidden="true" className="h-px w-2 bg-dark-primary/45" />
+                <span
+                  aria-hidden="true"
+                  className="h-px w-2 bg-dark-primary/45"
+                />
                 OPTIONS
-                <span aria-hidden="true" className="h-px w-2 bg-dark-primary/45" />
+                <span
+                  aria-hidden="true"
+                  className="h-px w-2 bg-dark-primary/45"
+                />
               </span>
             </button>
-          </nav> 
+          </nav>
         </footer>
       </div>
     </ScreenContainer>

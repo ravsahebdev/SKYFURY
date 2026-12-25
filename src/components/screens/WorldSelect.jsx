@@ -141,7 +141,7 @@ export function WorldSelect({ selectedWorld, onSelect, onBack, totalCoins }) {
                 }}
               >
                 {/* FULL CARD BACKGROUND IMAGE (contain, no crop, top to bottom) */}
-                <div  className="h-55">
+                <div className="h-62">
                   <img
                     src={p.image}
                     alt=""
@@ -241,7 +241,7 @@ export function WorldSelect({ selectedWorld, onSelect, onBack, totalCoins }) {
               </button>
             );
           })}
-        </main> 
+        </main>
       </div>
     </div>
   );
