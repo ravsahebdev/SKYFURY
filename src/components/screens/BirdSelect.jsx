@@ -157,32 +157,32 @@ export function BirdSelect({ selectedBird, onSelect, onBack, totalCoins }) {
                   {isSelected ? (
                     <span
                       aria-label="Selected"
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-dark-primary-container text-dark-on-primary-container shadow-md"
+                      className="neo-pill neo-pill--selected inline-flex h-11 w-11 items-center justify-center rounded-full text-dark-on-primary-container"
                     >
                       <Icon name="check" className="h-6 w-6" />
                     </span>
                   ) : locked ? (
                     <span
-                      className={`inline-flex min-h-11 items-center gap-1 rounded-full border bg-dark-surface-container-high px-3 py-2 ${
-                        canAfford ? "border-gold-core/50" : "border-crimson-core/50"
+                      className={`neo-pill inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-2 ${
+                        canAfford ? "neo-pill--unlock" : "neo-pill--locked"
                       }`}
                     >
                       <img
                         src="/assets/images/coins/coin.png"
                         alt=""
                         draggable="false"
-                        className="h-5 w-5 object-contain"
+                        className="h-5 w-5 object-contain drop-shadow-[0_1px_4px_rgba(255,184,0,0.45)]"
                       />
                       <span
                         className={`font-spacemono text-mono-md tabular-nums ${
-                          canAfford ? "text-dark-on-surface" : "text-crimson-core"
+                          canAfford ? "text-dark-primary" : "text-crimson-core"
                         }`}
                       >
                         {bird.price}
                       </span>
                     </span>
                   ) : (
-                    <span className="inline-flex min-h-11 items-center justify-center rounded-full border border-dark-surface-bright bg-dark-surface-container-high px-3 py-2 font-grotesk text-label-sm uppercase tracking-wider text-dark-on-surface">
+                    <span className="neo-pill neo-pill--select inline-flex min-h-11 items-center justify-center rounded-full px-4 py-2 font-grotesk text-label-sm uppercase tracking-wider text-dark-on-surface">
                       SELECT
                     </span>
                   )}

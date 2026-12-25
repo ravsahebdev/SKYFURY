@@ -719,3 +719,62 @@
   box-shadow: -3px 0 16px rgba(255, 184, 0, 0.68), -1px 0 6px rgba(255, 242, 180, 0.52), inset 3px 0 12px rgba(255, 240, 180, 0.36);
   transform: rotate(-20deg);
 }
+
+/* ===== Neumorphic Action Pills (BirdSelect & WorldSelect: SELECT / Coin Unlock / Selected) ===== */
+.neo-pill {
+  transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.neo-pill--select {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(145deg, #272f4b 0%, #14192a 100%);
+  box-shadow:
+    -4px -4px 10px rgba(190, 210, 255, 0.12),
+    5px 5px 12px rgba(2, 5, 14, 0.9),
+    inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.16),
+    inset -2px -2px 4px rgba(3, 6, 16, 0.65);
+}
+
+.neo-pill--unlock {
+  border: 1px solid rgba(255, 196, 61, 0.34);
+  background: linear-gradient(145deg, #2b2c40 0%, #151827 100%);
+  box-shadow:
+    -4px -4px 10px rgba(255, 215, 130, 0.14),
+    5px 5px 12px rgba(2, 5, 14, 0.92),
+    inset 1.5px 1.5px 2px rgba(255, 232, 165, 0.2),
+    inset -2px -2px 4px rgba(3, 6, 16, 0.68);
+}
+
+.neo-pill--locked {
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  background: linear-gradient(145deg, #131726 0%, #1e2338 100%);
+  box-shadow:
+    inset 3px 3px 7px rgba(2, 5, 14, 0.92),
+    inset -2px -2px 6px rgba(255, 255, 255, 0.07);
+}
+
+.neo-pill--selected {
+  border: 1px solid rgba(255, 240, 185, 0.48);
+  background: linear-gradient(145deg, #ffd866 0%, #ffb800 55%, #d48900 100%);
+  box-shadow:
+    -3px -3px 8px rgba(255, 224, 130, 0.22),
+    4px 5px 12px rgba(2, 5, 14, 0.88),
+    inset 2px 2px 3px rgba(255, 250, 220, 0.55),
+    inset -2px -2px 4px rgba(138, 76, 0, 0.45);
+}
+
+button:enabled:active .neo-pill--select,
+button:enabled:active .neo-pill--unlock {
+  transform: scale(0.95);
+  background: linear-gradient(145deg, #14192a 0%, #232a42 100%);
+  box-shadow:
+    inset 3px 3px 7px rgba(2, 5, 14, 0.92),
+    inset -2px -2px 6px rgba(255, 255, 255, 0.08);
+}
+
+button:enabled:active .neo-pill--selected {
+  transform: scale(0.95);
+  box-shadow:
+    inset 3px 3px 6px rgba(120, 65, 0, 0.55),
+    inset -2px -2px 5px rgba(255, 246, 200, 0.45);
+}
