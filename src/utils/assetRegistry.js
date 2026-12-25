@@ -94,168 +94,6 @@ class AssetRegistry {
     return img;
   }
 
-  _createWorldPlaceholder(layer, worldType) {
-    const worldColors = {
-      morning: {
-        sky: ['#87CEEB', '#E0F6FF'],
-        sun: '#FFD700',
-        clouds: '#FFFFFF',
-        mountains: ['#4A7C59', '#3D6B4A'],
-        trees: ['#2D5A27', '#3A7D32'],
-        ground: '#8FBC8F',
-      },
-      midnight: {
-        sky: ['#0D1B2A', '#1B2A4A'],
-        moon: '#F5F5DC',
-        stars: '#FFFFFF',
-        clouds: '#2C3E50',
-        mountains: ['#1A2A3A', '#0F1A2A'],
-        trees: ['#0D2B1A', '#1A3D2A'],
-        ground: '#1B3A2A',
-      },
-      evening: {
-        sky: ['#FF6B35', '#F7931E'],
-        sun: '#FF4500',
-        clouds: '#FFB347',
-        mountains: ['#4A2C2A', '#3D1F1D'],
-        trees: ['#2D1B1B', '#3D2A2A'],
-        ground: '#8B4513',
-      },
-    };
-
-    const colors = worldColors[worldType] || worldColors.morning;
-    const specs = ASSET_SPECS.world;
-
-    let width, height, fillColor, label;
-
-    switch (layer) {
-      case 'sky':
-        width = specs.sky.width;
-        height = specs.sky.height;
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        const grad = ctx.createLinearGradient(0, 0, 0, height);
-        grad.addColorStop(0, colors.sky[0]);
-        grad.addColorStop(1, colors.sky[1]);
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, width, height);
-        const img = new Image();
-        img.src = canvas.toDataURL();
-        return img;
-      case 'sun':
-        width = specs.sun?.width || 120;
-        height = specs.sun?.height || 120;
-        fillColor = colors.sun;
-        label = '☀';
-        break;
-      case 'moon':
-        width = specs.moon?.width || 100;
-        height = specs.moon?.height || 100;
-        fillColor = colors.moon;
-        label = '☽';
-        break;
-      case 'stars':
-        width = specs.sky.width;
-        height = specs.sky.height;
-        const starCanvas = document.createElement('canvas');
-        starCanvas.width = width;
-        starCanvas.height = height;
-        const starCtx = starCanvas.getContext('2d');
-        starCtx.fillStyle = colors.sky[0];
-        starCtx.fillRect(0, 0, width, height);
-        starCtx.fillStyle = colors.stars;
-        for (let i = 0; i < 100; i++) {
-          const x = Math.random() * width;
-          const y = Math.random() * height * 0.7;
-          const size = Math.random() * 2 + 0.5;
-          starCtx.beginPath();
-          starCtx.arc(x, y, size, 0, Math.PI * 2);
-          starCtx.fill();
-        }
-        const starImg = new Image();
-        starImg.src = starCanvas.toDataURL();
-        return starImg;
-      case 'clouds':
-        width = specs.clouds?.width || 800;
-        height = specs.clouds?.height || 300;
-        fillColor = 'transparent';
-        const cloudCanvas = document.createElement('canvas');
-        cloudCanvas.width = width;
-        cloudCanvas.height = height;
-        const cloudCtx = cloudCanvas.getContext('2d');
-        cloudCtx.fillStyle = colors.clouds + '80';
-        for (let i = 0; i < 5; i++) {
-          const x = (i * 160) + 50;
-          const y = 50 + Math.sin(i) * 30;
-          cloudCtx.beginPath();
-          cloudCtx.ellipse(x, y, 80, 40, 0, 0, Math.PI * 2);
-          cloudCtx.fill();
-        }
-        const cloudImg = new Image();
-        cloudImg.src = cloudCanvas.toDataURL();
-        return cloudImg;
-      case 'mountains_far':
-      case 'mountains_near':
-        width = specs.mountains?.width || 800;
-        height = specs.mountains?.height || 400;
-        const mountainCanvas = document.createElement('canvas');
-        mountainCanvas.width = width;
-        mountainCanvas.height = height;
-        const mountainCtx = mountainCanvas.getContext('2d');
-        const mountainColor = layer === 'mountains_far' ? colors.mountains[0] : colors.mountains[1];
-        mountainCtx.fillStyle = mountainColor;
-        mountainCtx.beginPath();
-        mountainCtx.moveTo(0, height);
-        for (let x = 0; x <= width; x += 50) {
-          const y = height - (Math.sin(x * 0.02) * 80 + 100 + (layer === 'mountains_near' ? 50 : 0));
-          mountainCtx.lineTo(x, y);
-        }
-        mountainCtx.lineTo(width, height);
-        mountainCtx.closePath();
-        mountainCtx.fill();
-        const mountainImg = new Image();
-        mountainImg.src = mountainCanvas.toDataURL();
-        return mountainImg;
-      case 'trees_far':
-      case 'trees_near':
-        width = specs.trees?.width || 800;
-        height = specs.trees?.height || 300;
-        const treeCanvas = document.createElement('canvas');
-        treeCanvas.width = width;
-        treeCanvas.height = height;
-        const treeCtx = treeCanvas.getContext('2d');
-        const treeColor = layer === 'trees_far' ? colors.trees[0] : colors.trees[1];
-        treeCtx.fillStyle = treeColor;
-        for (let x = 30; x < width; x += 80) {
-          treeCtx.beginPath();
-          treeCtx.moveTo(x, height);
-          treeCtx.lineTo(x - 20, height - 60);
-          treeCtx.lineTo(x + 20, height - 60);
-          treeCtx.closePath();
-          treeCtx.fill();
-          treeCtx.fillRect(x - 4, height - 60, 8, 60);
-        }
-        const treeImg = new Image();
-        treeImg.src = treeCanvas.toDataURL();
-        return treeImg;
-      case 'ground':
-        width = specs.ground?.width || 800;
-        height = specs.ground?.height || 150;
-        fillColor = colors.ground;
-        label = 'GROUND';
-        break;
-      default:
-        width = 100;
-        height = 100;
-        fillColor = '#666';
-        label = layer;
-    }
-
-    return this._createPlaceholderImage(width, height, fillColor, label);
-  }
-
   _createPipePlaceholder(type, worldType) {
     const pipeColors = GAME_CONFIG.worlds[worldType]?.pipeColors || GAME_CONFIG.worlds.morning.pipeColors;
     const specs = ASSET_SPECS.pipe;
@@ -362,11 +200,18 @@ class AssetRegistry {
         resolve(img);
       };
       img.onerror = () => {
-        const placeholder = placeholderFn();
-        this.images.set(key, placeholder);
-        this.loadedAssets++;
-        this._updateProgress();
-        resolve(placeholder);
+        if (placeholderFn) {
+          const placeholder = placeholderFn();
+          this.images.set(key, placeholder);
+          this.loadedAssets++;
+          this._updateProgress();
+          resolve(placeholder);
+        } else {
+          console.warn(`Failed to load image: ${src}`);
+          this.loadedAssets++;
+          this._updateProgress();
+          resolve(null);
+        }
       };
       img.src = src;
     });
@@ -417,8 +262,7 @@ class AssetRegistry {
 
     for (const [worldId, worldConfig] of Object.entries(manifest.worlds)) {
       this.totalAssets++;
-      promises.push(this.loadImage(`world_${worldId}_bg`, `${worldConfig.path}${worldConfig.background}.${worldConfig.extension}`,
-        () => this._createWorldPlaceholder('sky', worldId)));
+      promises.push(this.loadImage(`world_${worldId}_bg`, `${worldConfig.path}${worldConfig.background}.${worldConfig.extension}`));
 
       for (const layer of worldConfig.layers) {
         const dot = layer.lastIndexOf('.');
@@ -428,7 +272,7 @@ class AssetRegistry {
         const key = `world_${worldId}_${layerKey}`;
         const src = `${worldConfig.path}${layerKey}.${layerExt}`;
         this.totalAssets++;
-        promises.push(this.loadImage(key, src, () => this._createWorldPlaceholder(layerKey, worldId)));
+        promises.push(this.loadImage(key, src));
       }
     }
 

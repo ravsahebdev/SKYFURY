@@ -226,24 +226,24 @@ export function MainMenu({
           </div>
 
           {/* BEST SCORE */}
-          <div className="specular-card relative inline-flex items-center gap-2.5 overflow-hidden rounded-[22px] border border-gold-core/35 bg-dark-surface-container-lowest/80 px-3 py-[clamp(6px,1.2dvh,8px)] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-2px_5px_rgba(0,0,0,0.3),0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-xl">
+          <div className="specular-card relative inline-flex items-center gap-3 overflow-hidden rounded-[26px] border border-gold-core/35 bg-dark-surface-container-lowest/80 px-4 py-[clamp(8px,1.6dvh,10px)] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-2px_5px_rgba(0,0,0,0.3),0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-xl">
             {/* Subtle metallic highlight */}
             <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-linear-to-r from-transparent via-gold-core/60 to-transparent" />
 
-            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] border border-gold-core/45 bg-linear-to-br from-gold-core/20 via-dark-primary-container/20 to-transparent shadow-[inset_0_1px_3px_rgba(255,255,255,0.16),0_4px_12px_rgba(0,0,0,0.3)]">
-              <div className="absolute inset-0.75 rounded-[11px] border border-gold-core/10" />
+            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-[17px] border border-gold-core/45 bg-linear-to-br from-gold-core/20 via-dark-primary-container/20 to-transparent shadow-[inset_0_1px_3px_rgba(255,255,255,0.16),0_4px_12px_rgba(0,0,0,0.3)]">
+              <div className="absolute inset-0.75 rounded-[13px] border border-gold-core/10" />
               <Icon
                 name="trophy"
                 fill
-                className="h-5 w-5 text-gold-core drop-shadow-[0_0_8px_rgba(255,193,7,0.4)]"
+                className="h-6.25 w-6.25 text-gold-core drop-shadow-[0_0_8px_rgba(255,193,7,0.4)]"
               />
             </div>
 
             <div className="flex flex-col items-start gap-0.5">
-              <span className="font-grotesk text-[10px] font-semibold tracking-[0.2em] text-gold-core/80">
+              <span className="font-grotesk text-label-sm font-semibold tracking-[0.2em] text-gold-core/80">
                 BEST
               </span>
-              <span className="font-spacemono text-base font-bold tabular-nums tracking-wide text-dark-primary drop-shadow-[0_0_8px_rgba(255,255,255,0.12)]">
+              <span className="font-spacemono text-mono-lg font-bold tabular-nums tracking-wide text-dark-primary drop-shadow-[0_0_8px_rgba(255,255,255,0.12)]">
                 {bestScore}
               </span>
             </div>
