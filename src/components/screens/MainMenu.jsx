@@ -20,7 +20,6 @@ const getServerIsSmallScreen = () => true;
 const HOME_VIDEOS = {
   leaves: "/assets/images/home-screen/leaves.webm",
   grassFlowers: "/assets/images/home-screen/grass_flowers.webm",
-  waterfall: "/assets/images/home-screen/Animate_waterfall.webm",
   portal: "/assets/images/home-screen/portal_diamond_rotate.webm",
   temple: "/assets/images/home-screen/temple.webm",
 };
@@ -135,15 +134,7 @@ export function MainMenu({
         </picture>
 
         {isSmallScreen && (
-          <>
-            {/* Left side: waterfall */}
-            <MenuVideo
-              src={HOME_VIDEOS.waterfall}
-              width={670}
-              height={818}
-              className="absolute -left-2 top-[26%] z-1 w-[min(36%,19dvh)]"
-            />
-
+          <> 
             {/* Left side: portal */}
             <MenuVideo
               src={HOME_VIDEOS.portal}
