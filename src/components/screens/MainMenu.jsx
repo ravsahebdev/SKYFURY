@@ -7,6 +7,7 @@ import { Icon } from "../ui/Icon.jsx";
 
 const HOME_BG_SRC = "/assets/images/ui/home_screen.png";
 const HOME_LARGE_BG_SRC = "/assets/images/ui/home_large_screen.png";
+const HOME_LOGO_SRC = "/assets/images/home-screen/skyfury_home_logo.png";
 const SMALL_SCREEN_QUERY = "(max-width: 480px)";
 
 const subscribeSmallScreen = (callback) => {
@@ -83,6 +84,8 @@ export function MainMenu({
   onBirdSelect,
   onWorldSelect,
   onSettings,
+  onDailyRewards,
+  hasClaimableRewards = false,
   selectedBird,
   selectedWorld,
   totalCoins,
@@ -106,6 +109,7 @@ export function MainMenu({
   const handleBirdSelect = click(onBirdSelect);
   const handleWorldSelect = click(onWorldSelect);
   const handleSettings = click(onSettings);
+  const handleDailyRewards = click(onDailyRewards);
 
   const birdConfig = GAME_CONFIG.birds[selectedBird];
   const worldConfig = GAME_CONFIG.worlds[selectedWorld];
@@ -134,7 +138,7 @@ export function MainMenu({
         </picture>
 
         {isSmallScreen && (
-          <> 
+          <>
             {/* Left side: portal */}
             <MenuVideo
               src={HOME_VIDEOS.portal}
@@ -175,9 +179,31 @@ export function MainMenu({
         <div className="pointer-events-none absolute inset-0 z-3 bg-linear-to-b from-dark-surface-container-lowest/5 via-dark-surface/5 to-dark-surface-container-lowest/60" />
       </div>
 
+      <button
+        type="button"
+        onClick={handleDailyRewards}
+        aria-label={
+          hasClaimableRewards
+            ? "Daily Rewards (rewards available to claim)"
+            : "Daily Rewards"
+        }
+        className="specular-card absolute left-3 top-3 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-gold-core/60 bg-dark-surface-container-lowest/90 text-gold-core backdrop-blur-md transition-transform duration-100 active:scale-95"
+      >
+        <Icon name="card_giftcard" fill className="h-5 w-5" />
+        {hasClaimableRewards && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-0.5 -top-0.5 flex h-3 w-3"
+          >
+            <span className="dr-dot-ping absolute inset-0 rounded-full bg-crimson-core" />
+            <span className="relative h-3 w-3 rounded-full border-2 border-dark-surface-container-lowest bg-crimson-core" />
+          </span>
+        )}
+      </button>
+
       <CoinPill coins={totalCoins} />
 
-      <div className="relative z-10 flex w-full flex-1 select-none flex-col justify-between px-[7vw] pb-5">
+      <div className="relative z-10 flex w-full flex-1 select-none flex-col justify-between px-[7vw] sm:px-[4vw] pb-5">
         {/* HERO: crest, title, best score */}
         <main className="my- flex flex-col items-center gap-[clamp(12px,2.6dvh,20px)] py-3 text-center">
           <div className="flex flex-col items-center gap-[clamp(10px,2dvh,16px)]">
@@ -197,44 +223,39 @@ export function MainMenu({
             </div>
 
             <div className="flex flex-col items-center gap-2">
-              <h1 className="font-grotesk text-display-lg-mobile uppercase tracking-wide text-light-on-primary hero-title-glow">
-                SKYFURY
-              </h1>
-              <div className="inline-flex items-center gap-2 rounded-full border border-gold-core/30 bg-dark-surface-container-lowest/75 px-3 py-1 backdrop-blur-sm">
-                <span
-                  aria-hidden="true"
-                  className="h-0.5 w-4 rounded-full bg-gold-core/80"
-                />
-                <p className="font-grotesk text-label-sm uppercase tracking-widest text-dark-primary">
-                  FLY HIGH • SURVIVE LONGER
-                </p>
-                <span
-                  aria-hidden="true"
-                  className="h-0.5 w-4 rounded-full bg-gold-core/80"
+              <div className="flex justify-center">
+                <img
+                  src={HOME_LOGO_SRC}
+                  alt="SKYFURY"
+                  width={2092}
+                  height={751}
+                  draggable="false"
+                  fetchPriority="high"
+                  className="-my-1 h-auto w-[min(66vw,285px)] object-contain drop-shadow-[0_6px_16px_rgba(8,13,29,0.55)]"
                 />
               </div>
             </div>
           </div>
 
           {/* BEST SCORE */}
-          <div className="specular-card relative inline-flex items-center gap-3 overflow-hidden rounded-[26px] border border-gold-core/35 bg-dark-surface-container-lowest/80 px-4 py-[clamp(8px,1.6dvh,10px)] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-2px_5px_rgba(0,0,0,0.3),0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-xl">
+          <div className="specular-card relative inline-flex items-center gap-3 overflow-hidden rounded-[26px] border border-gold-core/35 bg-dark-surface-container-lowest/80 px-3.5 py-[clamp(8px,1.6dvh,10px)] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-2px_5px_rgba(0,0,0,0.3),0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-xl">
             {/* Subtle metallic highlight */}
             <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-linear-to-r from-transparent via-gold-core/60 to-transparent" />
 
-            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-[17px] border border-gold-core/45 bg-linear-to-br from-gold-core/20 via-dark-primary-container/20 to-transparent shadow-[inset_0_1px_3px_rgba(255,255,255,0.16),0_4px_12px_rgba(0,0,0,0.3)]">
+            <div className="relative flex h-11.5 w-11 shrink-0 items-center justify-center rounded-[17px] border border-gold-core/45 bg-linear-to-br from-gold-core/20 via-dark-primary-container/20 to-transparent shadow-[inset_0_1px_3px_rgba(255,255,255,0.16),0_4px_12px_rgba(0,0,0,0.3)]">
               <div className="absolute inset-0.75 rounded-[13px] border border-gold-core/10" />
               <Icon
                 name="trophy"
                 fill
-                className="h-6.25 w-6.25 text-gold-core drop-shadow-[0_0_8px_rgba(255,193,7,0.4)]"
+                className="h-6 w-6 text-gold-core drop-shadow-[0_0_8px_rgba(255,193,7,0.4)]"
               />
             </div>
 
-            <div className="flex flex-col items-start gap-0.5">
+            <div className="flex flex-col items-start gap-px">
               <span className="font-grotesk text-label-sm font-semibold tracking-[0.2em] text-gold-core/80">
                 BEST
               </span>
-              <span className="font-spacemono text-mono-lg font-bold tabular-nums tracking-wide text-dark-primary drop-shadow-[0_0_8px_rgba(255,255,255,0.12)]">
+              <span className="font-spacemono text-mono-lg text-2xl font-bold tabular-nums tracking-wide text-dark-primary drop-shadow-[0_0_8px_rgba(255,255,255,0.12)]">
                 {bestScore}
               </span>
             </div>

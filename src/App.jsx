@@ -13,6 +13,8 @@ const STORAGE_KEYS = GAME_CONFIG.storage?.keys || {
   soundEnabled: 'skyfury_sound_enabled',
   musicEnabled: 'skyfury_music_enabled',
   masterVolume: 'skyfury_master_volume',
+  dailyStreak: 'skyfury_daily_streak',
+  dailyMissions: 'skyfury_daily_missions',
 };
 
 import { SplashScreen } from './components/screens/SplashScreen.jsx';
@@ -23,6 +25,7 @@ import { GameplayScreen } from './components/screens/GameplayScreen.jsx';
 import { PauseMenu } from './components/screens/PauseMenu.jsx';
 import { GameOverScreen } from './components/screens/GameOverScreen.jsx';
 import { SettingsScreen } from './components/screens/SettingsScreen.jsx';
+import { DailyRewardsScreen } from './components/screens/DailyRewardsScreen.jsx';
 
 const SCREENS = {
   SPLASH: 'splash',
@@ -33,6 +36,7 @@ const SCREENS = {
   PAUSE: 'pause',
   GAME_OVER: 'game_over',
   SETTINGS: 'settings',
+  DAILY_REWARDS: 'daily_rewards',
 };
 
 export default function App() {
@@ -44,6 +48,9 @@ export default function App() {
   const [soundEnabled, setSoundEnabled] = useState(() => persistence.getSoundEnabled());
   const [musicEnabled, setMusicEnabled] = useState(() => persistence.getMusicEnabled());
   const [masterVolume, setMasterVolume] = useState(() => persistence.getMasterVolume());
+  const [hasClaimableRewards, setHasClaimableRewards] = useState(() =>
+    persistence.hasClaimableDailyRewards(),
+  );
 
   const [gameplayData, setGameplayData] = useState({
     score: 0,
@@ -93,6 +100,16 @@ export default function App() {
       setMasterVolume(value ?? 0.7);
     });
 
+    const refreshClaimable = () => {
+      setHasClaimableRewards(persistence.hasClaimableDailyRewards());
+    };
+    const unsubDailyStreak = persistence.subscribe(STORAGE_KEYS.dailyStreak, refreshClaimable);
+    const unsubDailyMissions = persistence.subscribe(STORAGE_KEYS.dailyMissions, refreshClaimable);
+    const handleVisibility = () => {
+      if (!document.hidden) refreshClaimable();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
     return () => {
       unsubBirds?.();
       unsubWorlds?.();
@@ -103,6 +120,9 @@ export default function App() {
       unsubSound?.();
       unsubMusic?.();
       unsubVolume?.();
+      unsubDailyStreak?.();
+      unsubDailyMissions?.();
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, []);
 
@@ -115,6 +135,9 @@ export default function App() {
   const navigateTo = useCallback((screen) => {
     if (screen !== SCREENS.SPLASH && screen !== SCREENS.PAUSE && screen !== SCREENS.GAME_OVER) {
       previousScreenRef.current = currentScreen;
+    }
+    if (screen === SCREENS.MENU) {
+      setHasClaimableRewards(persistence.hasClaimableDailyRewards());
     }
     setCurrentScreen(screen);
   }, [currentScreen]);
@@ -133,6 +156,10 @@ export default function App() {
 
   const handleSettings = useCallback(() => {
     navigateTo(SCREENS.SETTINGS);
+  }, [navigateTo]);
+
+  const handleDailyRewards = useCallback(() => {
+    navigateTo(SCREENS.DAILY_REWARDS);
   }, [navigateTo]);
 
   const handleBack = useCallback(() => {
@@ -183,10 +210,12 @@ export default function App() {
   }, [navigateTo]);
 
   const handleResetProgress = useCallback(() => {
+    persistence.resetDailyProgress();
     setSelectedBird(GAME_CONFIG.storage.defaultSelectedBird);
     setSelectedWorld(GAME_CONFIG.storage.defaultSelectedWorld);
     setTotalCoins(0);
     setBestScore(0);
+    setHasClaimableRewards(persistence.hasClaimableDailyRewards());
     setSoundEnabled(persistence.getSoundEnabled());
     setMusicEnabled(persistence.getMusicEnabled());
     setMasterVolume(persistence.getMasterVolume());
@@ -208,6 +237,8 @@ export default function App() {
             onBirdSelect={handleBirdSelect}
             onWorldSelect={handleWorldSelect}
             onSettings={handleSettings}
+            onDailyRewards={handleDailyRewards}
+            hasClaimableRewards={hasClaimableRewards}
             selectedBird={selectedBird}
             selectedWorld={selectedWorld}
             totalCoins={totalCoins}
@@ -288,6 +319,15 @@ export default function App() {
             masterVolume={masterVolume}
             onBack={handleSettingsBack}
             onResetProgress={handleResetProgress}
+          />
+        );
+
+      case SCREENS.DAILY_REWARDS:
+        return (
+          <DailyRewardsScreen
+            totalCoins={totalCoins}
+            onBack={handleHome}
+            onPlay={handlePlay}
           />
         );
 

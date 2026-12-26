@@ -95,25 +95,7 @@ export function WorldSelect({ selectedWorld, onSelect, onBack, totalCoins }) {
       <CoinPill coins={totalCoins} />
 
       <div className="mx-auto flex w-full max-w-md select-none flex-col gap-5 px-4 pb-8 pt-[72px]">
-        {/* TITLE */}
-        <div className="sf-rise flex flex-col items-center gap-1 text-center">
-          <h1 className="font-grotesk text-display-md-mobile uppercase tracking-wide text-dark-primary">
-            SELECT WORLD
-          </h1>
-          <div className="flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="h-0.5 w-4 rounded-full bg-gold-core/60"
-            />
-            <p className="font-grotesk text-label-sm uppercase tracking-widest text-dark-on-surface-variant">
-              PICK YOUR SKY
-            </p>
-            <span
-              aria-hidden="true"
-              className="h-0.5 w-4 rounded-full bg-gold-core/60"
-            />
-          </div>
-        </div>
+        <h1 className="sr-only">Select World</h1>
 
         {/* WORLD CARDS */}
         <main className="flex flex-col gap-4">

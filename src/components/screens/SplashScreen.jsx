@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { assetRegistry } from "../../utils/assetRegistry.js";
 import { ScreenContainer } from "../ui/ScreenContainer.jsx";
+const HOME_LOGO_SRC = "/assets/images/home-screen/skyfury_home_logo.png";
 
 export function SplashScreen({ onComplete }) {
   const [progress, setProgress] = useState(0);
@@ -89,14 +90,17 @@ export function SplashScreen({ onComplete }) {
             className="sp-float relative h-full w-full rounded-[32px] border-2 border-amber-300/70 object-cover shadow-[0_10px_40px_rgba(255,170,40,.35)]"
           />
         </div>
-
-        {/* TITLE */}
-        <h1
-          className="sp-title sp-rise font-grotesk text-[58px] font-bold leading-none tracking-wide"
-          style={{ animationDelay: "120ms" }}
-        >
-          SKYFURY
-        </h1>
+        <div className="flex justify-center">
+          <img
+            src={HOME_LOGO_SRC}
+            alt="SKYFURY"
+            width={2092}
+            height={751}
+            draggable="false"
+            fetchPriority="high"
+            className="-my-1 h-auto w-[min(68vw,285px)] object-contain drop-shadow-[0_6px_16px_rgba(8,13,29,0.55)]"
+          />
+        </div>
         <div
           className="sp-rise mx-auto mt-4 inline-block rounded-full border border-amber-300/50 bg-black/35 px-5 py-2"
           style={{ animationDelay: "220ms" }}

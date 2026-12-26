@@ -34,6 +34,10 @@ export class GameEngine {
     this.coinsCollected = 0;
     this.runCoins = 0;
     this._unsavedCoins = 0;
+    this._unsavedPipes = 0;
+    this._unsavedMissionCoins = 0;
+    this._unsavedMysteryBoxes = 0;
+    this._runCounted = false;
 
     this.bird = null;
     this.pipes = [];
@@ -249,6 +253,8 @@ export class GameEngine {
 
   _resetGame() {
     this._flushCoins();
+    this._flushMissionProgress(false);
+    this._runCounted = false;
     this._applyPhysicsPrefs();
     this.score = 0;
     this.environment?.setScore?.(0);
@@ -412,11 +418,35 @@ export class GameEngine {
     }
   }
 
+  _flushMissionProgress(isGameOver = false) {
+    const pipes = this._unsavedPipes;
+    const coins = this._unsavedMissionCoins;
+    const mysteryBoxes = this._unsavedMysteryBoxes;
+    const runScore = this.score;
+    const gamesPlayed = isGameOver && !this._runCounted ? 1 : 0;
+
+    this._unsavedPipes = 0;
+    this._unsavedMissionCoins = 0;
+    this._unsavedMysteryBoxes = 0;
+    if (gamesPlayed > 0) this._runCounted = true;
+
+    if (pipes > 0 || coins > 0 || mysteryBoxes > 0 || runScore > 0 || gamesPlayed > 0) {
+      persistence.recordGameplayProgress({
+        pipes,
+        coins,
+        runScore,
+        gamesPlayed,
+        mysteryBoxes,
+      });
+    }
+  }
+
   pause() {
     if (this.gameState !== 'playing') return;
     this.gameState = 'paused';
     this.paused = true;
     this._flushCoins();
+    this._flushMissionProgress(false);
     this._notifyStateChange('paused');
     audioManager.pauseMusic();
   }
@@ -462,6 +492,7 @@ export class GameEngine {
     this.running = false;
     this.bird.alive = false;
     this._flushCoins(); // onGameOver se pehle save taaki totalCoins bilkul sahi ho
+    this._flushMissionProgress(true);
     audioManager.stopMusic();
     audioManager.playGameOver();
     this._notifyStateChange('gameover');
@@ -904,6 +935,7 @@ export class GameEngine {
     this.runCoins += value;
     this.coinsCollected += value;
     this._unsavedCoins += value; // har coin par localStorage/App re-render nahi -> pause/gameover/destroy par save
+    this._unsavedMissionCoins += value;
     this._notifyCoinChange(this.runCoins);
 
     audioManager.playCoinCollect();
@@ -965,6 +997,8 @@ export class GameEngine {
     this.runCoins += reward;
     this.coinsCollected += reward;
     this._unsavedCoins += reward; // batched save -> mystery box par stutter nahi
+    this._unsavedMissionCoins += reward;
+    this._unsavedMysteryBoxes += 1;
     this._notifyCoinChange(this.runCoins);
 
     audioManager.playCoinCollect();
@@ -981,6 +1015,7 @@ export class GameEngine {
 
   _addScore(points) {
     this.score += points;
+    this._unsavedPipes += points;
     this.environment?.setScore?.(this.score);
     this._notifyScoreChange(this.score);
     audioManager.playPipeCross();
@@ -1474,6 +1509,7 @@ export class GameEngine {
   destroy() {
     this.running = false;
     this._flushCoins();
+    this._flushMissionProgress(false);
     window.removeEventListener('resize', this.resizeHandler);
     document.removeEventListener('visibilitychange', this.visibilityHandler);
     if (this.canvas) {

@@ -1,5 +1,73 @@
 import { GAME_CONFIG } from '../config/gameConfig.js';
 
+export function getLocalDateKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getLocalDayDiff(fromKey, toKey) {
+  if (typeof fromKey !== 'string' || typeof toKey !== 'string') return null;
+  const p1 = fromKey.split('-').map(Number);
+  const p2 = toKey.split('-').map(Number);
+  if (p1.length !== 3 || p2.length !== 3) return null;
+  if (p1.some((n) => !Number.isFinite(n)) || p2.some((n) => !Number.isFinite(n))) return null;
+  const t1 = Date.UTC(p1[0], p1[1] - 1, p1[2]);
+  const t2 = Date.UTC(p2[0], p2[1] - 1, p2[2]);
+  return Math.round((t2 - t1) / 86400000);
+}
+
+export function getMsUntilLocalMidnight(now = new Date()) {
+  const nextMidnight = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+    0,
+    0,
+    0,
+    0,
+  );
+  return Math.max(0, nextMidnight.getTime() - now.getTime());
+}
+
+// Seeded hash for deterministic daily mission picks per local calendar day
+function seedInt(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function pickDailyMissionIds(dateKey, pool, count) {
+  const ranked = pool
+    .map((mission) => ({
+      mission,
+      weight: seedInt(`${dateKey}|${mission.id}`),
+    }))
+    .sort((a, b) => a.weight - b.weight);
+
+  const selected = [];
+  const usedTypes = new Set();
+  for (const { mission } of ranked) {
+    if (selected.length >= count) break;
+    if (!usedTypes.has(mission.type)) {
+      selected.push(mission.id);
+      usedTypes.add(mission.type);
+    }
+  }
+  // Fallback if pool has fewer unique types than count
+  for (const { mission } of ranked) {
+    if (selected.length >= count) break;
+    if (!selected.includes(mission.id)) {
+      selected.push(mission.id);
+    }
+  }
+  return selected;
+}
+
 // ---- Anti-tamper: values obfuscated + signed ----
 // Koi DevTools se value badle to signature match nahi hoga aur wo value
 // ignore ho jayegi (default wapas aayega). Casual cheating rokta hai.
@@ -172,6 +240,8 @@ class PersistenceManager {
         this.storage.clear();
       }
       this._initDefaults();
+      this._notifyListeners(GAME_CONFIG.storage.keys.dailyStreak, null);
+      this._notifyListeners(GAME_CONFIG.storage.keys.dailyMissions, null);
       return true;
     } catch (e) {
       console.error('Error clearing storage:', e);
@@ -364,6 +434,293 @@ class PersistenceManager {
     for (const [key, value] of Object.entries(data)) {
       this.set(key, value);
     }
+  }
+
+  // ===== Daily Rewards + 7-Day Streak =====
+
+  getDailyStreakState(now = new Date()) {
+    const rewards = GAME_CONFIG.dailyRewards?.streakCoins || [50, 75, 100, 150, 200, 300, 1000];
+    const totalDays = rewards.length;
+    const todayKey = getLocalDateKey(now);
+    const saved = this.get(GAME_CONFIG.storage.keys.dailyStreak, null);
+
+    let lastStreakDay = Number(saved?.streakDay) || 0;
+    const lastClaimDate = typeof saved?.lastClaimDate === 'string' ? saved.lastClaimDate : null;
+    if (lastStreakDay < 0 || lastStreakDay > totalDays) lastStreakDay = 0;
+
+    const diff = lastClaimDate ? getLocalDayDiff(lastClaimDate, todayKey) : null;
+
+    let claimedToday = false;
+    let activeDay = 1;
+    let currentStreak = 0;
+    let missedReset = false;
+
+    if (!lastClaimDate || lastStreakDay === 0 || diff === null) {
+      activeDay = 1;
+      currentStreak = 0;
+    } else if (diff === 0) {
+      claimedToday = true;
+      activeDay = lastStreakDay;
+      currentStreak = lastStreakDay;
+    } else if (diff < 0) {
+      // System clock moved backwards: block double claim without wiping earned progress
+      claimedToday = true;
+      activeDay = lastStreakDay;
+      currentStreak = lastStreakDay;
+    } else if (diff === 1) {
+      if (lastStreakDay >= totalDays) {
+        // Completed Day 7 yesterday -> restart at Day 1
+        activeDay = 1;
+        currentStreak = 0;
+      } else {
+        activeDay = lastStreakDay + 1;
+        currentStreak = lastStreakDay;
+      }
+    } else {
+      // Missed one or more calendar days -> reset to Day 1
+      activeDay = 1;
+      currentStreak = 0;
+      missedReset = true;
+    }
+
+    const days = rewards.map((coins, idx) => {
+      const day = idx + 1;
+      let status = 'locked';
+      if (claimedToday) {
+        status = day <= activeDay ? 'claimed' : 'locked';
+      } else if (day < activeDay) {
+        status = 'claimed';
+      } else if (day === activeDay) {
+        status = 'today';
+      }
+      return { day, coins, status };
+    });
+
+    return {
+      todayKey,
+      activeDay,
+      currentStreak,
+      claimedToday,
+      canClaim: !claimedToday,
+      todayReward: rewards[activeDay - 1] || rewards[0],
+      missedReset,
+      lastClaimDate,
+      days,
+    };
+  }
+
+  claimDailyReward(now = new Date()) {
+    const state = this.getDailyStreakState(now);
+    if (!state.canClaim) {
+      return { success: false, reason: 'already_claimed', state };
+    }
+
+    const nextSaved = {
+      streakDay: state.activeDay,
+      lastClaimDate: state.todayKey,
+    };
+    this.set(GAME_CONFIG.storage.keys.dailyStreak, nextSaved);
+    const newTotalCoins = this.addCoins(state.todayReward);
+    return {
+      success: true,
+      day: state.activeDay,
+      reward: state.todayReward,
+      newTotalCoins,
+      state: this.getDailyStreakState(now),
+    };
+  }
+
+  // ===== Daily Missions (3 per local calendar day) + Bonus Chest =====
+
+  _ensureDailyMissionsData(now = new Date(), persistIfNew = true) {
+    const cfg = GAME_CONFIG.dailyRewards;
+    const pool = cfg?.missionPool || [];
+    const count = cfg?.missionsPerDay || 3;
+    const todayKey = getLocalDateKey(now);
+    const key = GAME_CONFIG.storage.keys.dailyMissions;
+    const saved = this.get(key, null);
+
+    const poolMap = new Map(pool.map((m) => [m.id, m]));
+    const isValidSaved =
+      saved &&
+      saved.date === todayKey &&
+      Array.isArray(saved.missions) &&
+      saved.missions.length === count &&
+      saved.missions.every((m) => m && typeof m.id === 'string' && poolMap.has(m.id));
+
+    if (isValidSaved) {
+      return saved;
+    }
+
+    const pickedIds = pickDailyMissionIds(todayKey, pool, count);
+    const fresh = {
+      date: todayKey,
+      missions: pickedIds.map((id) => ({
+        id,
+        progress: 0,
+        claimed: false,
+      })),
+      bonusClaimed: false,
+    };
+    if (persistIfNew) {
+      this.set(key, fresh);
+    }
+    return fresh;
+  }
+
+  getDailyMissionsState(now = new Date(), persistIfNew = true) {
+    const cfg = GAME_CONFIG.dailyRewards;
+    const pool = cfg?.missionPool || [];
+    const poolMap = new Map(pool.map((m) => [m.id, m]));
+    const data = this._ensureDailyMissionsData(now, persistIfNew);
+
+    const missions = data.missions.map((entry) => {
+      const def = poolMap.get(entry.id);
+      const target = def?.target || 1;
+      const progress = Math.min(target, Math.max(0, Number(entry.progress) || 0));
+      const completed = progress >= target;
+      const claimed = Boolean(entry.claimed);
+      return {
+        id: entry.id,
+        title: def?.title || entry.id,
+        subtitle: def?.subtitle || '',
+        type: def?.type || 'pipes',
+        icon: def?.icon || 'trophy',
+        target,
+        reward: def?.reward || 50,
+        progress,
+        completed,
+        claimed,
+        canClaim: completed && !claimed,
+      };
+    });
+
+    const claimedCount = missions.filter((m) => m.claimed).length;
+    const allClaimed = missions.length > 0 && claimedCount === missions.length;
+    const bonusClaimed = Boolean(data.bonusClaimed);
+    const bonusReward = cfg?.bonusChestReward || 250;
+
+    return {
+      date: data.date,
+      missions,
+      claimedCount,
+      totalCount: missions.length,
+      allClaimed,
+      bonusReward,
+      bonusClaimed,
+      canClaimBonus: allClaimed && !bonusClaimed,
+    };
+  }
+
+  recordGameplayProgress(
+    { pipes = 0, coins = 0, runScore = 0, gamesPlayed = 0, mysteryBoxes = 0 } = {},
+    now = new Date(),
+  ) {
+    const cfg = GAME_CONFIG.dailyRewards;
+    const poolMap = new Map((cfg?.missionPool || []).map((m) => [m.id, m]));
+    const data = this._ensureDailyMissionsData(now, true);
+    let changed = false;
+
+    const updatedMissions = data.missions.map((entry) => {
+      const def = poolMap.get(entry.id);
+      if (!def || entry.claimed) return entry;
+
+      let nextProgress = Number(entry.progress) || 0;
+      switch (def.type) {
+        case 'pipes':
+          if (pipes > 0) nextProgress += pipes;
+          break;
+        case 'coins':
+          if (coins > 0) nextProgress += coins;
+          break;
+        case 'single_score':
+          if (runScore > nextProgress) nextProgress = runScore;
+          break;
+        case 'games':
+          if (gamesPlayed > 0) nextProgress += gamesPlayed;
+          break;
+        case 'mystery_box':
+          if (mysteryBoxes > 0) nextProgress += mysteryBoxes;
+          break;
+        default:
+          break;
+      }
+
+      nextProgress = Math.min(def.target, Math.max(0, nextProgress));
+      if (nextProgress !== entry.progress) {
+        changed = true;
+        return { ...entry, progress: nextProgress };
+      }
+      return entry;
+    });
+
+    if (changed) {
+      this.set(GAME_CONFIG.storage.keys.dailyMissions, {
+        ...data,
+        missions: updatedMissions,
+      });
+    }
+
+    return changed;
+  }
+
+  claimMissionReward(missionId, now = new Date()) {
+    const state = this.getDailyMissionsState(now);
+    const targetMission = state.missions.find((m) => m.id === missionId);
+    if (!targetMission || !targetMission.canClaim) {
+      return { success: false, reason: 'not_claimable', state };
+    }
+
+    const data = this._ensureDailyMissionsData(now, true);
+    const updatedMissions = data.missions.map((entry) =>
+      entry.id === missionId ? { ...entry, claimed: true } : entry,
+    );
+
+    this.set(GAME_CONFIG.storage.keys.dailyMissions, {
+      ...data,
+      missions: updatedMissions,
+    });
+    const newTotalCoins = this.addCoins(targetMission.reward);
+    return {
+      success: true,
+      missionId,
+      reward: targetMission.reward,
+      newTotalCoins,
+      state: this.getDailyMissionsState(now),
+    };
+  }
+
+  claimDailyBonusChest(now = new Date()) {
+    const state = this.getDailyMissionsState(now);
+    if (!state.canClaimBonus) {
+      return { success: false, reason: 'not_claimable', state };
+    }
+
+    const data = this._ensureDailyMissionsData(now, true);
+    this.set(GAME_CONFIG.storage.keys.dailyMissions, {
+      ...data,
+      bonusClaimed: true,
+    });
+    const newTotalCoins = this.addCoins(state.bonusReward);
+    return {
+      success: true,
+      reward: state.bonusReward,
+      newTotalCoins,
+      state: this.getDailyMissionsState(now),
+    };
+  }
+
+  hasClaimableDailyRewards(now = new Date()) {
+    const streak = this.getDailyStreakState(now);
+    if (streak.canClaim) return true;
+    const missions = this.getDailyMissionsState(now, false);
+    if (missions.canClaimBonus) return true;
+    return missions.missions.some((m) => m.canClaim);
+  }
+
+  resetDailyProgress() {
+    this.remove(GAME_CONFIG.storage.keys.dailyStreak);
+    this.remove(GAME_CONFIG.storage.keys.dailyMissions);
   }
 }
 
